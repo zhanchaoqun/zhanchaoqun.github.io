@@ -48,3 +48,27 @@ affect workers and households. My work has appeared in the *Journal of
 International Economics*, *Journal of Development Economics*, 
 *Journal of Comparative Economics*, and *Journal of Economic Behavior
 & Organization*, among others.
+
+## Media Coverage
+
+::: {.media-grid}
+::: {.media-card}
+<div class="media-outlet">东方卫视</div>
+<div class="media-en">Dragon TV</div>
+
+[On 47th ASEAN Summit](https://www.kankanews.com/detail/kKyJAV5Ge2e){target="_blank"}
+
+<div class="media-date">2025.10</div>
+:::
+
+::: {.media-card}
+<div class="media-outlet">广东电视台</div>
+<div class="media-en">Guangdong TV</div>
+
+On APEC 2026.
+
+[Greater Bay Area](https://weixin.qq.com/sph/Aq45nRIF05){target="_blank"}；[Paperless trade 1](https://weixin.qq.com/sph/ABY7RnT0QM){target="_blank"} · [2](https://article.xuexi.cn/articles/index.html?source=share&art_id=11092741960602948884&study_style_id=video_default&cdn=https%3A%2F%2Fregion-guangdong-resource&share_to=wx_single&xxqg_jm=dtxuexi%3A%2F%2Fappclient%2Fpage%2Fimmersive_play_v2%3Freco_type%3D1%26itemId%3D11092741960602948884%26cid%3D1156%26immersion_transfer_info%3D%257B%2522shr_info%2522%253A%25221%2522%257D%26study_video_continue%3D0&item_id=11092741960602948884){target="_blank"}；[Rule coordination](https://weixin.qq.com/sph/AKNygRpYO3){target="_blank"}
+
+<div class="media-date">2026.11</div>
+:::
+:::

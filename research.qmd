@@ -5,8 +5,8 @@ pagetitle: "Research"
 ## Publications
 
 ::: {.pub}
-Trade Liberalization and Domestic Vertical Integration: Evidence from China
-[***Journal of International Economics***, 2019, 121, 103250 · with Qing Liu and Larry D. Qiu · [Paper](files/trade-liberalization-vertical-integration-jie2019.pdf){target="_blank"}]{.meta}
+Input Sourcing, Trade Liberalization, and Diversifying Mergers
+[***Journal of International Economics***, 2026, 164, 104347 · with Qing Liu, Larry D. Qiu, and Stephen Teng Sun · [Paper](files/input-sourcing-diversifying-mergers-jie2026.pdf){target="_blank"}]{.meta}
 :::
 
 ::: {.pub}
@@ -15,8 +15,8 @@ FDI Inflows and Export Quality: Domestic Competition and Within-firm Adjustment
 :::
 
 ::: {.pub}
-Input Similarity, Core Competencies and M&As
-[[Conditional Accept]{.badge-status .badge-accept}***Journal of International Economics*** · with Qing Liu, Larry D. Qiu, and Stephen T. Sun · [Paper](files/wp-input-similarity.pdf){target="_blank"}]{.meta}
+Trade Liberalization and Domestic Vertical Integration: Evidence from China
+[***Journal of International Economics***, 2019, 121, 103250 · with Qing Liu and Larry D. Qiu · [Paper](files/trade-liberalization-vertical-integration-jie2019.pdf){target="_blank"}]{.meta}
 :::
 
 ::: {.pub}
@@ -30,13 +30,13 @@ The Corruption Culture of Multinationals: Evidence from China
 :::
 
 ::: {.pub}
-The (Dis)Connection between R&D and Productivity in China: Policy Implications of R&D Tax Credits
-[*Journal of Comparative Economics*, 2024, 52(1), 297–320 · with Qing Liu, Xing Wei, and Larry D. Qiu · [Paper](files/rd-productivity-china-jce2024.pdf){target="_blank"}]{.meta}
+Does Belt and Road Initiative Attract Cross-border M&As from Other Countries?
+[*The World Economy*, 2024, 47(5), 1916–1942 · with Chenxue Hou and Hanxi Wang · [Paper](files/bri-cross-border-mas-twe2024.pdf){target="_blank"}]{.meta}
 :::
 
 ::: {.pub}
-Does Belt and Road Initiative Attract Cross-border M&As from Other Countries?
-[*The World Economy*, 2024, 47(5), 1916–1942 · with Chenxue Hou and Hanxi Wang · [Paper](files/bri-cross-border-mas-twe2024.pdf){target="_blank"}]{.meta}
+The (Dis)Connection between R&D and Productivity in China: Policy Implications of R&D Tax Credits
+[*Journal of Comparative Economics*, 2024, 52(1), 297–320 · with Qing Liu, Xing Wei, and Larry D. Qiu · [Paper](files/rd-productivity-china-jce2024.pdf){target="_blank"}]{.meta}
 :::
 
 ::: {.pub}
