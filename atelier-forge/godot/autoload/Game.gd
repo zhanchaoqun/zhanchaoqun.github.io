@@ -75,7 +75,7 @@ func new_game() -> void:
 	}
 	save_game()
 	set_screen("dialogue")
-	show_toast("炉火重新点燃。调查 → 炼药装腰包 → 短途雾廊。")
+	clear_toast()
 
 func continue_game() -> void:
 	dungeon = {}

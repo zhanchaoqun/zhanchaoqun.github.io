@@ -12,7 +12,11 @@ func _ready() -> void:
 func show_title() -> void:
 	_clear()
 	_mode = "title"
-	var root := _frame(Rect2(40, 30, 400, 210))
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.size = Vector2(480, 270)
+	add_child(root)
+	_panel = root
 	var bg := TextureRect.new()
 	bg.texture = PixelArt.tex("res://assets/pixel/title_bg.png")
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -23,22 +27,19 @@ func show_title() -> void:
 	var banner := TextureRect.new()
 	banner.texture = PixelArt.tex("res://assets/pixel/title_banner.png")
 	banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	banner.position = Vector2(80, 36)
-	banner.custom_minimum_size = Vector2(240, 64)
+	banner.position = Vector2(120, 28)
+	banner.size = Vector2(240, 48)
 	root.add_child(banner)
-	var title := PixelArt.make_label("雾境炼金铺", 16, Color("f0d878"))
-	title.position = Vector2(150, 52)
+	var title := PixelArt.make_label("雾境炼金铺", 16, PixelArt.AMBER_5)
+	title.position = Vector2(168, 40)
 	root.add_child(title)
-	var sub := PixelArt.make_label("WASD 走动 · E 交互 · 像素短途炼金", 8, Color("dce8e0"))
-	sub.position = Vector2(110, 100)
-	root.add_child(sub)
 	var start := PixelArt.make_btn("点燃炉火", true)
-	start.position = Vector2(160, 140)
+	start.position = Vector2(204, 168)
 	start.pressed.connect(func(): Game.new_game())
 	root.add_child(start)
 	if Game.has_save():
 		var cont := PixelArt.make_btn("继续经营")
-		cont.position = Vector2(160, 168)
+		cont.position = Vector2(204, 192)
 		cont.pressed.connect(func(): Game.continue_game())
 		root.add_child(cont)
 
@@ -50,26 +51,31 @@ func show_dialogue() -> void:
 	if lines.is_empty():
 		Game.finish_dialogue()
 		return
-	var root := _frame(Rect2(40, 150, 400, 100))
-	var line: Dictionary = lines[0]
-	# store index on meta
 	set_meta("d_i", 0)
-	var speaker := PixelArt.make_label(str(line.get("speaker", "")), 8, Color("9fe0b8"))
-	speaker.position = Vector2(12, 8)
+	var root := Control.new()
+	root.size = Vector2(480, 270)
+	add_child(root)
+	_panel = root
+	var bar := PixelArt.nine_panel(Vector2(464, 80))
+	bar.position = Vector2(8, 182)
+	root.add_child(bar)
+	var line: Dictionary = lines[0]
+	var speaker := PixelArt.make_label(str(line.get("speaker", "")), 8, PixelArt.AMBER_5)
+	speaker.position = Vector2(20, 190)
 	speaker.name = "speaker"
 	root.add_child(speaker)
-	var body := PixelArt.make_label(str(line.get("text", "")), 8, Color("f2efe4"))
-	body.position = Vector2(12, 28)
-	body.size = Vector2(320, 40)
+	var body := PixelArt.make_label(str(line.get("text", "")), 8, PixelArt.MOSS_6)
+	body.position = Vector2(20, 208)
+	body.size = Vector2(360, 40)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.name = "body"
 	root.add_child(body)
-	var next := PixelArt.make_btn("下一句 / 空格", true)
-	next.position = Vector2(280, 70)
+	var next := PixelArt.make_btn("继续", true)
+	next.position = Vector2(380, 230)
 	next.pressed.connect(_advance_dialogue)
 	root.add_child(next)
 	var skip := PixelArt.make_btn("跳过")
-	skip.position = Vector2(200, 70)
+	skip.position = Vector2(300, 230)
 	skip.pressed.connect(func(): Game.finish_dialogue())
 	root.add_child(skip)
 
@@ -92,175 +98,206 @@ func _advance_dialogue() -> void:
 func show_workshop() -> void:
 	_clear()
 	_mode = "workshop"
-	var root := _frame(Rect2(50, 20, 380, 230))
-	root.add_child(_title("炼金釜 · E/Esc 关闭"))
-	var y := 28
+	var root := _modal(Vector2(40, 16), Vector2(400, 238))
+	root.add_child(_title_at("炼金釜", Vector2(16, 10)))
+	var y := 36
 	for rid in Game.unlocked_recipes:
 		var recipe: Dictionary = Content.RECIPES.get(rid, {})
 		if recipe.is_empty():
 			continue
 		if recipe.get("pair", "") != "" and Game.exclusive_choices.has(recipe.pair) and str(Game.exclusive_choices[recipe.pair]) != str(recipe.choice):
 			continue
-		var row := PixelArt.make_label("%s  %s" % [str(recipe.name), str(recipe.desc)], 8)
-		row.position = Vector2(12, y)
-		root.add_child(row)
+		root.add_child(_label_at(str(recipe.name), Vector2(16, y), PixelArt.AMBER_5))
 		var needs: PackedStringArray = []
+		var can := true
 		for mid in recipe.inputs.keys():
-			needs.append("%s%d" % [Content.material_name(str(mid))[0], int(recipe.inputs[mid])])
-		var need_l := PixelArt.make_label(" ".join(needs), 8, Color("a8c0b0"))
-		need_l.position = Vector2(12, y + 12)
-		root.add_child(need_l)
-		var craft := PixelArt.make_btn("炼成", true)
-		craft.position = Vector2(290, y)
+			var have := int(Game.materials.get(mid, 0))
+			var need := int(recipe.inputs[mid])
+			needs.append("%s %d/%d" % [Content.material_name(str(mid)), have, need])
+			if have < need:
+				can = false
+		root.add_child(_label_at(" · ".join(needs), Vector2(16, y + 12), PixelArt.MOSS_5))
+		var craft := PixelArt.make_btn("炼成", can)
+		craft.position = Vector2(300, y + 4)
+		craft.disabled = not can
 		var capture: String = str(rid)
 		craft.pressed.connect(func():
 			Game.craft(capture)
 			show_workshop()
 		)
 		root.add_child(craft)
-		y += 36
+		y += 40
 	_close_btn(root)
 
 func show_inventory() -> void:
 	_clear()
 	_mode = "inventory"
-	var root := _frame(Rect2(50, 20, 380, 230))
-	root.add_child(_title("腰包柜"))
-	var y := 28
-	root.add_child(_at(Vector2(12, y), "腰包", Color("f0d878"))); y += 14
+	var root := _modal(Vector2(40, 16), Vector2(400, 238))
+	root.add_child(_title_at("腰包柜", Vector2(16, 10)))
+	root.add_child(_label_at("腰包 6 格", Vector2(16, 32), PixelArt.MOSS_5))
 	for i in Game.waist.size():
+		var slot := TextureRect.new()
+		slot.texture = PixelArt.tex("res://assets/pixel/ui_slot.png")
+		slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		slot.position = Vector2(16 + (i % 6) * 24, 50)
+		slot.size = Vector2(20, 20)
+		root.add_child(slot)
 		var rid = Game.waist[i]
-		var t := "空" if rid == null else Content.recipe_name(str(rid))
-		var l := PixelArt.make_label("%d.%s" % [i + 1, t], 8)
-		l.position = Vector2(12 + (i % 3) * 100, y + int(i / 3.0) * 18)
-		root.add_child(l)
 		if rid != null:
+			var l := PixelArt.make_label(Content.recipe_name(str(rid)).substr(0, 1), 8, PixelArt.AMBER_5)
+			l.position = slot.position + Vector2(4, 4)
+			root.add_child(l)
 			var u := PixelArt.make_btn("取")
 			u.custom_minimum_size = Vector2(28, 16)
-			u.position = Vector2(70 + (i % 3) * 100, y + int(i / 3.0) * 18)
-			var slot := i
+			u.position = Vector2(16 + (i % 6) * 24, 74)
+			var slot_i := i
 			u.pressed.connect(func():
-				Game.unpack_waist(slot)
+				Game.unpack_waist(slot_i)
 				show_inventory()
 			)
 			root.add_child(u)
-	y += 44
-	root.add_child(_at(Vector2(12, y), "成品", Color("f0d878"))); y += 14
+	var y := 100
+	root.add_child(_label_at("成品", Vector2(16, y), PixelArt.AMBER_5))
+	y += 16
 	for rid in Game.products.keys():
-		var row := HBoxContainer.new()
-		row.position = Vector2(12, y)
-		root.add_child(row)
-		row.add_child(PixelArt.make_label("%s x%d" % [Content.recipe_name(str(rid)), int(Game.products[rid])], 8))
+		root.add_child(_label_at("%s x%d" % [Content.recipe_name(str(rid)), int(Game.products[rid])], Vector2(16, y), PixelArt.MOSS_6))
 		var recipe: Dictionary = Content.RECIPES.get(rid, {})
 		if recipe.get("combat", false):
-			var pack := PixelArt.make_btn("装腰包", true)
+			var pack := PixelArt.make_btn("装入", true)
+			pack.position = Vector2(220, y)
 			var capture: String = str(rid)
 			pack.pressed.connect(func():
 				Game.pack_waist(capture)
 				show_inventory()
 			)
-			row.add_child(pack)
+			root.add_child(pack)
 		y += 20
 	_close_btn(root)
 
 func show_story() -> void:
 	_clear()
 	_mode = "story"
-	var root := _frame(Rect2(50, 20, 380, 230))
-	root.add_child(_title("主线手记"))
+	var root := _modal(Vector2(50, 24), Vector2(380, 220))
+	root.add_child(_title_at("主线手记", Vector2(16, 10)))
 	var ch: Dictionary = Content.chapter(Game.chapter)
-	root.add_child(_at(Vector2(12, 28), str(ch.get("title", "")), Color("f0d878")))
-	var goal := PixelArt.make_label(str(ch.get("goal", "")), 8, Color("d0ddd4"))
-	goal.position = Vector2(12, 48)
-	goal.size = Vector2(350, 40)
+	root.add_child(_label_at(str(ch.get("title", "")), Vector2(16, 36), PixelArt.AMBER_5))
+	var goal := PixelArt.make_label(str(ch.get("goal", "")), 8, PixelArt.MOSS_5)
+	goal.position = Vector2(16, 56)
+	goal.size = Vector2(340, 48)
 	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(goal)
 	var missing: Array = Game.chapter_missing()
-	var y := 100
+	var y := 110
 	if missing.is_empty():
 		var claim := PixelArt.make_btn("领取进度", true)
-		claim.position = Vector2(12, y)
+		claim.position = Vector2(16, y)
 		claim.pressed.connect(func(): Game.claim_chapter())
 		root.add_child(claim)
 	else:
 		for m in missing:
-			root.add_child(_at(Vector2(12, y), "· " + str(m), Color("9fe0b8")))
+			root.add_child(_label_at("· " + str(m), Vector2(16, y), PixelArt.MOSS_6))
 			y += 14
 	_close_btn(root)
 
 func show_combat() -> void:
 	_clear()
 	_mode = "combat"
-	var root := _frame(Rect2(20, 20, 440, 230))
 	if not Game.combat.get("active", false):
 		hide_menus()
 		return
+	var root := Control.new()
+	root.size = Vector2(480, 270)
+	add_child(root)
+	_panel = root
+	var bg := TextureRect.new()
+	bg.texture = PixelArt.tex("res://assets/pixel/combat_bg.png")
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.position = Vector2(20, 24)
+	bg.size = Vector2(440, 160)
+	root.add_child(bg)
 	var eid: String = str(Game.combat.enemy_id)
 	var edef: Dictionary = Content.ENEMIES[eid]
-	# arena art
 	var p := Sprite2D.new()
 	p.texture = PixelArt.atlas("res://assets/pixel/player.png", Rect2(0, 0, 16, 24))
 	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	p.position = Vector2(80, 80)
+	p.position = Vector2(80, 70)
 	p.scale = Vector2(3, 3)
 	p.centered = false
 	root.add_child(p)
 	var e := Sprite2D.new()
 	e.texture = PixelArt.atlas("res://assets/pixel/enemy_spore.png", Rect2(0, 0, 20, 20))
 	e.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	e.position = Vector2(300, 90)
+	e.position = Vector2(310, 80)
 	e.scale = Vector2(3, 3)
 	e.centered = false
 	root.add_child(e)
-	root.add_child(_at(Vector2(70, 50), "你 HP %d/%d" % [Game.player.hp, Game.player.max_hp], Color("e8f0ea")))
-	root.add_child(_at(Vector2(280, 50), "%s HP %d" % [edef.name, int(Game.combat.enemy_hp)], Color("f0d878")))
-	var log_y := 160
+	# HP bars
+	_hp_row(root, Vector2(64, 48), "你", Game.player.hp, Game.player.max_hp)
+	_hp_row(root, Vector2(290, 48), str(edef.name), int(Game.combat.enemy_hp), int(edef.get("hp", Game.combat.enemy_hp)))
 	var logs: Array = Game.combat.get("log", [])
 	if logs.size():
-		root.add_child(_at(Vector2(20, log_y), str(logs[logs.size() - 1]), Color("c8d8d0")))
+		root.add_child(_label_at(str(logs[logs.size() - 1]), Vector2(40, 170), PixelArt.MOSS_5))
 	var actions := HBoxContainer.new()
-	actions.position = Vector2(40, 190)
-	actions.add_theme_constant_override("separation", 8)
+	actions.position = Vector2(60, 210)
+	actions.add_theme_constant_override("separation", 10)
 	root.add_child(actions)
-	for pair in [["攻击", "attack", true], ["防御", "guard", false], ["用药", "item", false], ["逃跑", "flee", false]]:
+	for pair in [["攻击", "attack", true], ["防御", "guard", false], ["用药", "item", false]]:
 		var b := PixelArt.make_btn(str(pair[0]), bool(pair[2]))
 		var act: String = str(pair[1])
-		if act == "flee":
-			b.pressed.connect(func(): Game.flee_combat())
-		else:
-			b.pressed.connect(func():
-				Game.combat_action(act)
-				if Game.combat.get("active", false):
-					show_combat()
-			)
+		if act == "item":
+			var has_item := false
+			for w in Game.waist:
+				if w != null:
+					has_item = true
+					break
+			b.disabled = not has_item
+		b.pressed.connect(func():
+			Game.combat_action(act)
+			if Game.combat.get("active", false):
+				show_combat()
+		)
 		actions.add_child(b)
+	var flee := PixelArt.make_btn("逃跑")
+	flee.pressed.connect(func(): Game.flee_combat())
+	actions.add_child(flee)
 
 func show_result() -> void:
 	_clear()
 	_mode = "result"
-	var root := _frame(Rect2(80, 50, 320, 170))
+	var root := _modal(Vector2(70, 40), Vector2(340, 190))
 	var rr: Dictionary = Game.run_result
-	root.add_child(_title("短途结束" if rr.get("survived", false) else "战败归来"))
-	var msg := PixelArt.make_label(str(rr.get("message", "")), 8)
-	msg.position = Vector2(12, 40)
-	msg.size = Vector2(290, 60)
+	var survived: bool = rr.get("survived", false)
+	root.add_child(_title_at("短途结束" if survived else "战败归来", Vector2(16, 10)))
+	var msg := PixelArt.make_label(str(rr.get("message", "")), 8, PixelArt.MOSS_6)
+	msg.position = Vector2(16, 36)
+	msg.size = Vector2(300, 36)
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(msg)
+	root.add_child(_label_at("清理房间：%d" % int(rr.get("rooms", 0)), Vector2(16, 80), PixelArt.MOSS_5))
+	var y := 96
+	var mats: Dictionary = rr.get("materials", {})
+	if mats.is_empty():
+		root.add_child(_label_at("未带回素材", Vector2(16, y), PixelArt.MOSS_5))
+	else:
+		for mid in mats.keys():
+			root.add_child(_label_at("%s x%d" % [Content.material_name(str(mid)), int(mats[mid])], Vector2(16, y), PixelArt.AMBER_5))
+			y += 14
 	var collect := PixelArt.make_btn("收入工坊", true)
-	collect.position = Vector2(110, 120)
+	collect.position = Vector2(110, 150)
 	collect.pressed.connect(func(): Game.collect_run())
 	root.add_child(collect)
 
 func show_investigate() -> void:
 	_clear()
 	_mode = "investigate"
-	var root := _frame(Rect2(60, 40, 360, 180))
-	root.add_child(_title("雾丝抉择 · 互斥"))
-	var y := 40
+	var root := _modal(Vector2(50, 40), Vector2(380, 180))
+	root.add_child(_title_at("雾丝抉择", Vector2(16, 10)))
+	root.add_child(_label_at("只能选一边，另一条配方会消失。", Vector2(16, 36), PixelArt.MOSS_5))
+	var y := 60
 	for c in Content.INVESTIGATE_REVEAL.choices:
 		var b := PixelArt.make_btn(str(c.label), true)
 		b.position = Vector2(24, y)
-		b.custom_minimum_size = Vector2(300, 22)
+		b.custom_minimum_size = Vector2(300, 18)
 		var capture: String = str(c.id)
 		b.pressed.connect(func(): Game.choose_investigate(capture))
 		root.add_child(b)
@@ -271,53 +308,63 @@ func hide_menus() -> void:
 	_mode = ""
 	closed.emit()
 
-func is_open() -> bool:
-	return _mode != "" and _mode not in ["", "hud"]
+func is_blocking() -> bool:
+	return _mode in ["workshop", "inventory", "story", "dialogue", "combat", "result", "investigate", "title"]
 
 func _process(_delta: float) -> void:
-	if _mode in ["workshop", "inventory", "story"] and (Input.is_action_just_pressed("ui_cancel") or Input.is_key_pressed(KEY_E) and Input.is_action_just_pressed("ui_accept") == false):
-		# Esc closes; also allow E to toggle close when menu open via ui_cancel mainly
-		pass
 	if _mode in ["workshop", "inventory", "story"] and Input.is_action_just_pressed("ui_cancel"):
 		hide_menus()
 		closed.emit()
 	if _mode == "dialogue" and Input.is_action_just_pressed("ui_accept"):
 		_advance_dialogue()
 
-func _frame(r: Rect2) -> Control:
-	_panel = Control.new()
-	_panel.position = r.position
-	_panel.size = r.size
-	var bg := NinePatchRect.new()
-	bg.texture = PixelArt.tex("res://assets/pixel/ui_panel.png")
-	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.patch_margin_left = 8
-	bg.patch_margin_top = 8
-	bg.patch_margin_right = 8
-	bg.patch_margin_bottom = 8
-	_panel.add_child(bg)
-	add_child(_panel)
-	return _panel
+func _modal(pos: Vector2, size: Vector2) -> Control:
+	var root := Control.new()
+	root.position = pos
+	root.size = size
+	var bg := PixelArt.nine_panel(size)
+	root.add_child(bg)
+	add_child(root)
+	_panel = root
+	return root
 
-func _title(t: String) -> Label:
-	var l := PixelArt.make_label(t, 10, Color("f0d878"))
-	l.position = Vector2(12, 8)
+func _title_at(t: String, pos: Vector2) -> Label:
+	var l := PixelArt.make_label(t, 10, PixelArt.AMBER_5)
+	l.position = pos
 	return l
 
-func _at(pos: Vector2, text: String, color: Color = Color("f2efe4")) -> Label:
+func _label_at(text: String, pos: Vector2, color: Color = PixelArt.MOSS_6) -> Label:
 	var l := PixelArt.make_label(text, 8, color)
 	l.position = pos
 	return l
 
 func _close_btn(root: Control) -> void:
 	var b := PixelArt.make_btn("关闭")
-	b.position = Vector2(root.size.x - 80, 8)
+	b.position = Vector2(root.size.x - 84, 10)
 	b.pressed.connect(func():
 		hide_menus()
 		closed.emit()
 	)
 	root.add_child(b)
+
+func _hp_row(root: Control, pos: Vector2, name: String, cur: int, mx: int) -> void:
+	var heart := TextureRect.new()
+	heart.texture = PixelArt.tex("res://assets/pixel/heart.png")
+	heart.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	heart.position = pos
+	heart.size = Vector2(16, 16)
+	root.add_child(heart)
+	root.add_child(_label_at("%s %d/%d" % [name, cur, mx], pos + Vector2(18, 2), PixelArt.MOSS_6))
+	var bar_bg := ColorRect.new()
+	bar_bg.color = PixelArt.MOSS_0
+	bar_bg.position = pos + Vector2(18, 14)
+	bar_bg.size = Vector2(72, 5)
+	root.add_child(bar_bg)
+	var fill := ColorRect.new()
+	fill.color = PixelArt.HP if float(cur) / maxf(mx, 1) < 0.35 else PixelArt.AMBER_4
+	fill.position = bar_bg.position + Vector2(1, 1)
+	fill.size = Vector2(maxi(1, int(70.0 * float(cur) / maxf(mx, 1))), 3)
+	root.add_child(fill)
 
 func _clear() -> void:
 	for c in get_children():

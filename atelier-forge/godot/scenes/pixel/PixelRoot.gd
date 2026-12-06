@@ -1,10 +1,11 @@
 extends Node2D
-## 像素风可操作主场景：工坊走动 + 雾廊探索 + 可视战斗
+## 像素风可操作主场景（美术色板 + 产品信息架构）
 
 @onready var world: Node2D = $World
 @onready var hud: PixelHUD = $HUD
 @onready var toast: Label = $Toast
 @onready var status: Label = $Status
+@onready var status_chip: Sprite2D = $StatusChip
 
 var hub: HubWorld
 var dungeon: DungeonWorld
@@ -19,10 +20,11 @@ func _ready() -> void:
 	Game.state_changed.connect(_on_state)
 	hud.closed.connect(_on_menu_closed)
 	_on_screen("title")
-	_on_toast(Game.toast)
+	_on_toast("")
 	_refresh_status()
 
 func _on_screen(screen: String) -> void:
+	Game.clear_toast()
 	_clear_world()
 	_menu_open = false
 	match screen:
@@ -66,7 +68,6 @@ func _on_screen(screen: String) -> void:
 
 func _on_state() -> void:
 	_refresh_status()
-	# combat / result transitions already via screen_changed
 	if Game.screen == "combat" and Game.combat.get("active", false):
 		hud.show_combat()
 	elif Game.screen == "dungeon" and dungeon:
@@ -76,19 +77,25 @@ func _on_toast(t: String) -> void:
 	toast.text = t
 	toast.visible = t != ""
 	if t != "":
-		get_tree().create_timer(2.2).timeout.connect(func():
-			if toast.text == t:
+		var capture := t
+		get_tree().create_timer(2.0).timeout.connect(func():
+			if toast.text == capture:
 				Game.clear_toast()
 		)
 
 func _refresh_status() -> void:
-	if Game.screen in ["title"]:
-		status.visible = false
+	var hide := Game.screen in ["title", "dialogue", "combat", "result", "investigate"] or _menu_open
+	status.visible = not hide
+	status_chip.visible = not hide
+	if hide:
 		return
-	status.visible = true
-	status.text = "HP %d/%d  ATK %d  DEF %d  章%d" % [
-		Game.player.hp, Game.player.max_hp, Game.player.atk, Game.player.def, Game.chapter
-	]
+	if Game.screen == "dungeon" and not Game.dungeon.is_empty():
+		var rooms: Array = Game.dungeon.rooms
+		var idx: int = clampi(int(Game.dungeon.room_index), 0, rooms.size() - 1)
+		status.text = "HP %d/%d" % [Game.player.hp, Game.player.max_hp]
+		# room title lives in DungeonWorld; keep status short
+	else:
+		status.text = "HP %d/%d" % [Game.player.hp, Game.player.max_hp]
 
 func _clear_world() -> void:
 	for c in world.get_children():
@@ -112,6 +119,7 @@ func _ensure_dungeon() -> void:
 func _open_menu(kind: String) -> void:
 	_menu_open = true
 	_lock_player(true)
+	_refresh_status()
 	match kind:
 		"workshop":
 			hud.show_workshop()
@@ -125,6 +133,7 @@ func _on_menu_closed() -> void:
 	if Game.screen in ["hub", "workshop", "inventory", "story"]:
 		Game.screen = "hub"
 		_lock_player(false)
+	_refresh_status()
 
 func _lock_player(v: bool) -> void:
 	if hub and hub.player:
@@ -134,9 +143,7 @@ func _lock_player(v: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_E:
-			# HubWorld / DungeonWorld also listen; when menu open, E closes
-			if _menu_open:
-				hud.hide_menus()
-				_on_menu_closed()
-				get_viewport().set_input_as_handled()
+		if event.keycode == KEY_E and _menu_open:
+			hud.hide_menus()
+			_on_menu_closed()
+			get_viewport().set_input_as_handled()

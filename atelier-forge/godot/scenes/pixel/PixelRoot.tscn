@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/pixel/PixelRoot.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/pixel/PixelHUD.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/pixel/hud_chip.png" id="3"]
 
 [node name="PixelRoot" type="Node2D"]
 texture_filter = 1
@@ -13,21 +14,30 @@ texture_filter = 1
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("2")
 
+[node name="StatusChip" type="Sprite2D" parent="."]
+z_index = 30
+texture_filter = 1
+position = Vector2(8, 4)
+texture = ExtResource("3")
+centered = false
+
 [node name="Status" type="Label" parent="."]
-offset_left = 8.0
-offset_top = 4.0
-offset_right = 280.0
-offset_bottom = 20.0
-theme_override_colors/font_color = Color(0.95, 0.93, 0.85, 1)
+z_index = 31
+offset_left = 14.0
+offset_top = 6.0
+offset_right = 120.0
+offset_bottom = 18.0
+theme_override_colors/font_color = Color(0.831, 0.941, 0.847, 1)
 theme_override_font_sizes/font_size = 8
 text = "HP"
 
 [node name="Toast" type="Label" parent="."]
-offset_left = 40.0
-offset_top = 230.0
-offset_right = 440.0
-offset_bottom = 250.0
-theme_override_colors/font_color = Color(1, 0.95, 0.7, 1)
+z_index = 40
+offset_left = 100.0
+offset_top = 6.0
+offset_right = 420.0
+offset_bottom = 22.0
+theme_override_colors/font_color = Color(0.957, 0.847, 0.471, 1)
 theme_override_font_sizes/font_size = 8
 horizontal_alignment = 1
 autowrap_mode = 3

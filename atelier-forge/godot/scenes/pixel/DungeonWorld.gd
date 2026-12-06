@@ -7,6 +7,8 @@ const ENEMY := "res://assets/pixel/enemy_spore.png"
 
 var player: PixelPlayer
 var _hint: Label
+var _hint_bg: Sprite2D
+var _title: Label
 var _room_kind: String = ""
 var _cleared: bool = false
 var _built_for := -1
@@ -21,6 +23,7 @@ func refresh() -> void:
 		idx = int(Game.dungeon.room_index)
 	if idx == _built_for and get_child_count() > 0 and player != null:
 		_sync_flags()
+		_update_combat_visibility()
 		return
 	_built_for = idx
 	for c in get_children():
@@ -28,6 +31,7 @@ func refresh() -> void:
 	if Game.dungeon.is_empty():
 		return
 	_build()
+	_update_combat_visibility()
 
 func _sync_flags() -> void:
 	if Game.dungeon.is_empty():
@@ -43,25 +47,40 @@ func _build() -> void:
 	var room: Dictionary = rooms[idx]
 	_room_kind = str(room.kind)
 	_cleared = bool(room.cleared)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(Game.dungeon.get("seed", 1)) + idx * 31
 
 	for y in range(17):
 		for x in range(30):
 			var id := 4
 			if y == 0 or y == 16 or x == 0 or x == 29:
 				id = 2
-			elif (x * y) % 13 == 0:
+			elif rng.randf() < 0.08:
 				id = 5
+			elif rng.randf() < 0.35:
+				id = 1
 			PixelArt.sprite_from(TILES, Rect2(id * 16, 0, 16, 16), self, Vector2(x * 16, y * 16), 0)
+
+	# corner dim
+	for rect in [Rect2(16, 16, 64, 48), Rect2(400, 16, 64, 48), Rect2(16, 200, 64, 48), Rect2(400, 200, 64, 48)]:
+		var dim := ColorRect.new()
+		dim.color = Color(0.1, 0.16, 0.13, 0.28)
+		dim.position = rect.position
+		dim.size = rect.size
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dim.z_index = 1
+		add_child(dim)
 
 	_add_wall_rect(Rect2(0, 0, 480, 16))
 	_add_wall_rect(Rect2(0, 256, 480, 16))
 	_add_wall_rect(Rect2(0, 0, 16, 270))
 	_add_wall_rect(Rect2(464, 0, 16, 270))
 
-	var title := PixelArt.make_label("雾廊 · 房间 %d/%d · %s" % [idx + 1, rooms.size(), _kind_name(_room_kind)], 8, Color("e8f6ff"))
-	title.position = Vector2(16, 20)
-	title.z_index = 10
-	add_child(title)
+	_title = PixelArt.make_label("房间 %d/%d · %s" % [idx + 1, rooms.size(), _kind_name(_room_kind)], 8, PixelArt.MOSS_6)
+	_title.position = Vector2(140, 4)
+	_title.z_index = 10
+	_title.name = "RoomTitle"
+	add_child(_title)
 
 	if _room_kind in ["combat", "elite"] and not _cleared:
 		PixelArt.sprite_from(ENEMY, Rect2(0, 0, 20, 20), self, Vector2(230, 120), 3)
@@ -70,10 +89,16 @@ func _build() -> void:
 	else:
 		PixelArt.sprite_from(TILES, Rect2(6 * 16, 0, 16, 16), self, Vector2(232, 128), 2)
 
-	PixelArt.sprite_from(PROPS, Rect2(0, 32, 32, 32), self, Vector2(420, 112), 2)
+	PixelArt.sprite_from(PROPS, Rect2(0, 32, 32, 32), self, Vector2(416, 104), 2)
 
-	_hint = PixelArt.make_label("WASD 移动 · E 探索 · Q 撤回", 8, Color("f7f0c8"))
-	_hint.position = Vector2(12, 250)
+	_hint_bg = Sprite2D.new()
+	_hint_bg.texture = PixelArt.tex("res://assets/pixel/ui_hint.png")
+	_hint_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hint_bg.centered = false
+	_hint_bg.z_index = 19
+	_hint_bg.visible = false
+	add_child(_hint_bg)
+	_hint = PixelArt.make_label("", 8, PixelArt.AMBER_5)
 	_hint.z_index = 20
 	add_child(_hint)
 
@@ -97,33 +122,57 @@ func _add_wall_rect(r: Rect2) -> void:
 	body.add_child(shape)
 	add_child(body)
 
+func _update_combat_visibility() -> void:
+	var hide := Game.combat.get("active", false) or Game.screen == "combat" or Game.screen == "result"
+	if _title:
+		_title.visible = not hide
+	if _hint:
+		_hint.visible = not hide and _hint.visible
+	if _hint_bg:
+		_hint_bg.visible = not hide and _hint_bg.visible
+	if player:
+		player.visible = not hide
+		player.locked = hide
+
 func _process(_delta: float) -> void:
-	if player == null or player.locked or Game.dungeon.is_empty():
+	if player == null or Game.dungeon.is_empty():
 		return
-	if Game.combat.get("active", false):
+	if Game.combat.get("active", false) or Game.screen in ["combat", "result"]:
+		_update_combat_visibility()
+		return
+	if player.locked:
 		return
 	_sync_flags()
 	var p := player.position + Vector2(8, 12)
 	var center := Rect2(210, 110, 60, 50)
-	var door := Rect2(410, 105, 48, 48)
-	var msg := "WASD 移动 · Q 撤回工坊"
+	var door := Rect2(408, 100, 52, 52)
+	var msg := ""
 	var act := false
 	if center.has_point(p):
 		if not _cleared:
-			msg = "E · 探索此间"
+			msg = "E 探索"
 			act = true
 		elif _room_kind == "exit":
-			msg = "E · 离开雾廊"
+			msg = "E 离开"
 			act = true
 		else:
-			msg = "已清理 · 去右侧门"
+			msg = "去右门"
 	elif door.has_point(p):
 		if _cleared or _room_kind == "exit":
-			msg = "E · 前进"
+			msg = "E 前进"
 			act = true
 		else:
-			msg = "先探索房间中央"
-	_hint.text = msg
+			msg = "先探索"
+	if msg == "":
+		_hint.visible = false
+		_hint_bg.visible = false
+	else:
+		_hint.text = msg
+		_hint.visible = true
+		_hint_bg.visible = true
+		var hp := player.position + Vector2(-16, -22)
+		_hint_bg.position = hp
+		_hint.position = hp + Vector2(8, 2)
 	if act and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept")):
 		_built_for = -1
 		Game.explore_room()
