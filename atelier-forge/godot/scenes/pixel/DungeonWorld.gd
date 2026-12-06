@@ -50,15 +50,16 @@ func _build() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(Game.dungeon.get("seed", 1)) + idx * 31
 
+	# 柔和草地混铺，降低高对比噪点
 	for y in range(17):
 		for x in range(30):
-			var id := 4
+			var id := 3
 			if y == 0 or y == 16 or x == 0 or x == 29:
 				id = 2
-			elif rng.randf() < 0.08:
+			elif rng.randf() < 0.04:
 				id = 5
-			elif rng.randf() < 0.35:
-				id = 1
+			elif rng.randf() < 0.12:
+				id = 4
 			PixelArt.sprite_from(TILES, Rect2(id * 16, 0, 16, 16), self, Vector2(x * 16, y * 16), 0)
 
 	# 柔和暗角（田园而非阴森）
@@ -171,6 +172,8 @@ func _process(_delta: float) -> void:
 		_hint.visible = true
 		_hint_bg.visible = true
 		var hp := player.position + Vector2(-16, -22)
+		hp.x = clampf(hp.x, 4.0, 480.0 - 68.0)
+		hp.y = clampf(hp.y, 4.0, 250.0)
 		_hint_bg.position = hp
 		_hint.position = hp + Vector2(8, 2)
 	if act and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept")):

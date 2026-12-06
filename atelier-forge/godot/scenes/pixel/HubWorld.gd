@@ -10,7 +10,6 @@ var player: PixelPlayer
 var _hint: Label
 var _hint_bg: Sprite2D
 var _near: String = ""
-var _glow: Sprite2D
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -97,6 +96,8 @@ func _process(_delta: float) -> void:
 		_hint_bg.visible = true
 		_hint.visible = true
 		var hp := player.position + Vector2(-16, -22)
+		hp.x = clampf(hp.x, 4.0, 480.0 - 68.0)
+		hp.y = clampf(hp.y, 4.0, 250.0)
 		_hint_bg.position = hp
 		_hint.position = hp + Vector2(10, 2)
 	if _near != "" and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept")):

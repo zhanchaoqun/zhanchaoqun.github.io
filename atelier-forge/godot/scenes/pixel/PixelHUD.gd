@@ -13,7 +13,7 @@ func show_title() -> void:
 	_clear()
 	_mode = "title"
 	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.position = Vector2.ZERO
 	root.size = Vector2(480, 270)
 	add_child(root)
 	_panel = root
@@ -21,7 +21,7 @@ func show_title() -> void:
 	bg.texture = PixelArt.tex("res://assets/pixel/title_bg.png")
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
 	bg.position = Vector2.ZERO
 	bg.size = Vector2(480, 270)
 	root.add_child(bg)
@@ -210,9 +210,17 @@ func show_combat() -> void:
 	root.size = Vector2(480, 270)
 	add_child(root)
 	_panel = root
+	var veil := ColorRect.new()
+	veil.color = Color(0.62, 0.83, 0.94, 1.0)
+	veil.position = Vector2.ZERO
+	veil.size = Vector2(480, 270)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(veil)
 	var bg := TextureRect.new()
 	bg.texture = PixelArt.tex("res://assets/pixel/combat_bg.png")
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
 	bg.position = Vector2(20, 24)
 	bg.size = Vector2(440, 160)
 	root.add_child(bg)
@@ -348,14 +356,14 @@ func _close_btn(root: Control) -> void:
 	)
 	root.add_child(b)
 
-func _hp_row(root: Control, pos: Vector2, name: String, cur: int, mx: int) -> void:
+func _hp_row(root: Control, pos: Vector2, who: String, cur: int, mx: int) -> void:
 	var heart := TextureRect.new()
 	heart.texture = PixelArt.tex("res://assets/pixel/heart.png")
 	heart.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	heart.position = pos
 	heart.size = Vector2(16, 16)
 	root.add_child(heart)
-	root.add_child(_label_at("%s %d/%d" % [name, cur, mx], pos + Vector2(18, 2), PixelArt.MOSS_6))
+	root.add_child(_label_at("%s %d/%d" % [who, cur, mx], pos + Vector2(18, 2), PixelArt.MOSS_6))
 	var bar_bg := ColorRect.new()
 	bar_bg.color = PixelArt.MOSS_0
 	bar_bg.position = pos + Vector2(18, 14)

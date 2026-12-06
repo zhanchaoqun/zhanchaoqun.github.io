@@ -89,13 +89,7 @@ func _refresh_status() -> void:
 	status_chip.visible = not should_hide
 	if should_hide:
 		return
-	if Game.screen == "dungeon" and not Game.dungeon.is_empty():
-		var rooms: Array = Game.dungeon.rooms
-		var idx: int = clampi(int(Game.dungeon.room_index), 0, rooms.size() - 1)
-		status.text = "HP %d/%d" % [Game.player.hp, Game.player.max_hp]
-		# room title lives in DungeonWorld; keep status short
-	else:
-		status.text = "HP %d/%d" % [Game.player.hp, Game.player.max_hp]
+	status.text = "HP %d/%d" % [Game.player.hp, Game.player.max_hp]
 
 func _clear_world() -> void:
 	for c in world.get_children():
