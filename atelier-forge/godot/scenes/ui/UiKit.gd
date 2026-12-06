@@ -7,12 +7,12 @@ const PINE := Color("2a7a5c")
 const AMBER := Color("b8862d")
 const PANEL_BG := Color(1.0, 0.99, 0.96, 0.92)
 
-static func label(text: String, size: int = 16, color: Color = INK, wrap: bool = false) -> Label:
+static func label(text: String, size: int = 16, color: Color = INK, allow_wrap: bool = false) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	if wrap:
+	if allow_wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
