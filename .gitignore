@@ -7,3 +7,8 @@
 *.log
 
 **/*.quarto_ipynb
+
+# Game (atelier-forge)
+atelier-forge/node_modules/
+atelier-forge/dist/
+atelier-forge/.vite/
