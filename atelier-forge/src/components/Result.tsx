@@ -1,4 +1,4 @@
-import { MATERIALS } from '../data/content';
+import { MATERIALS, RELICS } from '../data/content';
 import { useGame } from '../game/store';
 import type { MaterialId } from '../game/types';
 
@@ -20,6 +20,16 @@ export function Result() {
         <ul className="result-stats">
           <li>最深层数：{runResult.floors}</li>
           <li>带回金币：{runResult.gold}</li>
+          {runResult.relics.length > 0 && (
+            <li>
+              本趟遗物：
+              {runResult.relics
+                .map((id) => RELICS.find((r) => r.id === id)?.name)
+                .filter(Boolean)
+                .join('、')}
+              （仅本趟生效）
+            </li>
+          )}
         </ul>
         {mats.length > 0 ? (
           <ul className="result-loot">

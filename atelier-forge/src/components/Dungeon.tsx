@@ -1,4 +1,4 @@
-import { MATERIALS } from '../data/content';
+import { MATERIALS, RELICS } from '../data/content';
 import { useGame } from '../game/store';
 import type { MaterialId } from '../game/types';
 import { StatBar } from './StatBar';
@@ -50,6 +50,14 @@ export function Dungeon() {
         <aside className="run-bag">
           <h3 className="section-label">本趟背包</h3>
           <p className="gold">金币 +{dungeon.goldBag}</p>
+          {dungeon.relics.length > 0 && (
+            <ul className="relic-list">
+              {dungeon.relics.map((id) => {
+                const r = RELICS.find((x) => x.id === id)!;
+                return <li key={id}>{r.name}</li>;
+              })}
+            </ul>
+          )}
           {bag.length === 0 ? (
             <p className="empty">还没采到东西。</p>
           ) : (

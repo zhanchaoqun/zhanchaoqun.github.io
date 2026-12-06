@@ -4,8 +4,11 @@ export type Screen =
   | 'workshop'
   | 'inventory'
   | 'story'
+  | 'upgrades'
+  | 'help'
   | 'dungeon'
   | 'combat'
+  | 'event'
   | 'result';
 
 export type MaterialId =
@@ -37,6 +40,14 @@ export type EnemyId =
   | 'moss_golem'
   | 'veil_wraith'
   | 'forge_guardian';
+
+export type UpgradeId = 'cauldron' | 'anvil' | 'ward' | 'hearth';
+
+export type RelicId =
+  | 'loot_magnet'
+  | 'iron_skin'
+  | 'keen_edge'
+  | 'second_wind';
 
 export interface MaterialDef {
   id: MaterialId;
@@ -81,6 +92,25 @@ export interface ChapterDef {
   rewardMaterials?: Partial<Record<MaterialId, number>>;
 }
 
+export interface UpgradeLevel {
+  cost: number;
+  label: string;
+  desc: string;
+}
+
+export interface UpgradeDef {
+  id: UpgradeId;
+  name: string;
+  blurb: string;
+  levels: UpgradeLevel[];
+}
+
+export interface RelicDef {
+  id: RelicId;
+  name: string;
+  desc: string;
+}
+
 export interface PlayerStats {
   maxHp: number;
   hp: number;
@@ -94,6 +124,13 @@ export interface Inventory {
   products: Partial<Record<RecipeId, number>>;
 }
 
+export type DungeonEvent =
+  | { type: 'merchant'; offerId: MaterialId; price: number; amount: number }
+  | { type: 'shrine'; heal: number; blessAtk: number }
+  | { type: 'trap'; damage: number }
+  | { type: 'cache'; materialId: MaterialId; amount: number; gold: number }
+  | { type: 'relic'; relicId: RelicId };
+
 export interface DungeonState {
   seed: number;
   floor: number;
@@ -103,8 +140,18 @@ export interface DungeonState {
   bag: Partial<Record<MaterialId, number>>;
   goldBag: number;
   log: string[];
+  relics: RelicId[];
+  runAtkBonus: number;
+  elite?: boolean;
   pendingEnemy?: EnemyId;
-  pendingLoot?: Partial<Record<MaterialId, number>>;
+  pendingEvent?: DungeonEvent;
+}
+
+export interface WorkshopState {
+  cauldron: number;
+  anvil: number;
+  ward: number;
+  hearth: number;
 }
 
 export interface GameState {
@@ -113,6 +160,7 @@ export interface GameState {
   completedChapters: number[];
   player: PlayerStats;
   inventory: Inventory;
+  workshop: WorkshopState;
   dungeon: DungeonState | null;
   runResult: {
     survived: boolean;
@@ -120,7 +168,9 @@ export interface GameState {
     gold: number;
     materials: Partial<Record<MaterialId, number>>;
     message: string;
+    relics: RelicId[];
   } | null;
   flags: Record<string, boolean | number>;
   toast: string | null;
+  seenHelp: boolean;
 }

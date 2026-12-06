@@ -3,6 +3,8 @@ import type {
   EnemyDef,
   MaterialDef,
   RecipeDef,
+  RelicDef,
+  UpgradeDef,
 } from '../game/types';
 
 export const MATERIALS: Record<string, MaterialDef> = {
@@ -269,3 +271,74 @@ export const CHAPTERS: ChapterDef[] = [
 ];
 
 export const RARITY_LABEL = ['', '普通', '少见', '珍稀', '传说'] as const;
+
+export const UPGRADES: UpgradeDef[] = [
+  {
+    id: 'cauldron',
+    name: '炼金炉',
+    blurb: '炉火越稳，成品卖得越贵。',
+    levels: [
+      { cost: 35, label: '铜炉', desc: '成品售价 +15%' },
+      { cost: 70, label: '青铜炉', desc: '成品售价 +30%' },
+      { cost: 120, label: '星纹炉', desc: '成品售价 +50%' },
+    ],
+  },
+  {
+    id: 'anvil',
+    name: '锻材砧',
+    blurb: '锤打护具与刃器的底座，永久提高攻击。',
+    levels: [
+      { cost: 40, label: '粗砧', desc: '永久攻击 +2' },
+      { cost: 80, label: '钢砧', desc: '永久攻击 +4' },
+      { cost: 130, label: '雾钢砧', desc: '永久攻击 +7' },
+    ],
+  },
+  {
+    id: 'ward',
+    name: '护符架',
+    blurb: '挂满铃铛与符纸，永久提高防御。',
+    levels: [
+      { cost: 40, label: '木架', desc: '永久防御 +1' },
+      { cost: 75, label: '铁架', desc: '永久防御 +3' },
+      { cost: 125, label: '月纹架', desc: '永久防御 +5' },
+    ],
+  },
+  {
+    id: 'hearth',
+    name: '炉边卧榻',
+    blurb: '睡得更安稳，生命上限提高。',
+    levels: [
+      { cost: 45, label: '薄褥', desc: '生命上限 +12' },
+      { cost: 90, label: '厚毯', desc: '生命上限 +24' },
+      { cost: 140, label: '暖炉床', desc: '生命上限 +40' },
+    ],
+  },
+];
+
+export const RELICS: RelicDef[] = [
+  {
+    id: 'loot_magnet',
+    name: '拾穗指环',
+    desc: '本趟采集与战利品素材数量 +1。',
+  },
+  {
+    id: 'iron_skin',
+    name: '铁苔披风',
+    desc: '本趟防御 +3。',
+  },
+  {
+    id: 'keen_edge',
+    name: '碎晶刃油',
+    desc: '本趟攻击 +3。',
+  },
+  {
+    id: 'second_wind',
+    name: '回息符',
+    desc: '本趟每次探索结束回复 3 生命。',
+  },
+];
+
+export const SELL_BONUS = [0, 0.15, 0.3, 0.5];
+export const ATK_BONUS = [0, 2, 4, 7];
+export const DEF_BONUS = [0, 1, 3, 5];
+export const HP_BONUS = [0, 12, 24, 40];

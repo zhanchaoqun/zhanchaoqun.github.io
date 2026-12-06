@@ -22,7 +22,7 @@ export function Combat() {
       <StatBar />
       <div className="combat-arena">
         <div className="enemy-block">
-          <p className="eyebrow">遭遇战</p>
+          <p className="eyebrow">{dungeon.elite ? '精英战' : '遭遇战'}</p>
           <h2>{enemy.name}</h2>
           <div className="enemy-meter">
             <div style={{ width: `${pct}%` }} />

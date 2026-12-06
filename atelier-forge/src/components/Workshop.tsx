@@ -1,4 +1,4 @@
-import { MATERIALS, RECIPES } from '../data/content';
+import { MATERIALS, RECIPES, SELL_BONUS } from '../data/content';
 import { useGame } from '../game/store';
 import type { MaterialId } from '../game/types';
 import { StatBar } from './StatBar';
@@ -8,6 +8,8 @@ export function Workshop() {
   const craft = useGame((s) => s.craft);
   const chapter = useGame((s) => s.chapter);
   const materials = useGame((s) => s.inventory.materials);
+  const cauldron = useGame((s) => s.workshop.cauldron);
+  const sellMul = 1 + (SELL_BONUS[cauldron] ?? 0);
 
   const unlocked = RECIPES.filter((r) => r.unlockChapter <= chapter);
 
@@ -33,7 +35,7 @@ export function Workshop() {
             <article key={recipe.id} className="recipe-card">
               <header>
                 <h3>{recipe.name}</h3>
-                <span className="price">{recipe.sellPrice} 金</span>
+                <span className="price">{Math.floor(recipe.sellPrice * sellMul)} 金</span>
               </header>
               <p>{recipe.desc}</p>
               <ul className="need-list">
