@@ -3,11 +3,12 @@ export type Screen =
   | 'hub'
   | 'workshop'
   | 'inventory'
-  | 'gear'
   | 'story'
-  | 'upgrades'
   | 'help'
   | 'codex'
+  | 'quests'
+  | 'investigate'
+  | 'dialogue'
   | 'dungeon'
   | 'combat'
   | 'event'
@@ -26,35 +27,31 @@ export type MaterialId =
   | 'dream_silk'
   | 'glow_cap'
   | 'frost_thorn'
-  | 'echo_ore';
+  | 'echo_ore'
+  | 'mist_thread'
+  | 'memory_dust';
 
 export type RecipeId =
   | 'heal_salve'
   | 'ember_draught'
-  | 'focus_tonic'
-  | 'ward_charm'
-  | 'starlight_ink'
-  | 'moon_lantern'
-  | 'phoenix_elixir'
-  | 'dream_key'
   | 'antidote_mist'
-  | 'quick_step'
-  | 'bomblet'
   | 'clarity_tea'
+  | 'ward_charm'
+  | 'reveal_ink'
+  | 'mist_banish'
+  | 'focus_tonic'
+  | 'bomblet'
+  | 'quick_step'
   | 'guardian_oil'
-  | 'night_veil';
-
-export type EquipmentId =
-  | 'moss_blade'
-  | 'ember_knife'
-  | 'crystal_rod'
-  | 'iron_vest'
-  | 'shadow_cloak'
-  | 'moon_amulet'
-  | 'star_ring'
-  | 'dream_circlet';
-
-export type EquipSlot = 'weapon' | 'armor' | 'accessory';
+  | 'return_echo'
+  | 'seal_echo'
+  | 'moon_lantern'
+  | 'starlight_ink'
+  | 'phoenix_elixir'
+  | 'covenant_ink_a'
+  | 'covenant_ink_b'
+  | 'night_veil'
+  | 'dream_key';
 
 export type EnemyId =
   | 'spore_mite'
@@ -62,77 +59,55 @@ export type EnemyId =
   | 'mirror_imp'
   | 'moss_golem'
   | 'veil_wraith'
-  | 'forge_guardian'
   | 'glow_bat'
-  | 'frost_sprite';
+  | 'frost_sprite'
+  | 'mist_bell'
+  | 'nameless_one'
+  | 'master_shade';
 
-export type UpgradeId = 'cauldron' | 'anvil' | 'ward' | 'hearth';
-
-export type RelicId =
-  | 'loot_magnet'
-  | 'iron_skin'
-  | 'keen_edge'
-  | 'second_wind';
+export type BiomeId = 'moss_fog_path' | 'silver_moss_shaft' | 'abyss_ink_hall' | 'shop_mist';
 
 export type RoomKind =
   | 'combat'
   | 'elite'
   | 'gather'
-  | 'gold'
-  | 'merchant'
+  | 'trade'
   | 'shrine'
-  | 'relic'
   | 'trap'
   | 'cache'
+  | 'investigate'
   | 'exit';
+
+export type ExclusivePairId = 'pair_reveal' | 'pair_echo' | 'pair_covenant';
+
+export type RecipeUnlock =
+  | { type: 'starter' }
+  | { type: 'chapter'; chapterId: number }
+  | { type: 'commission'; commissionId: string }
+  | { type: 'investigate'; investigateId: string }
+  | { type: 'exclusive'; pairId: ExclusivePairId; choice: 'a' | 'b' };
 
 export interface MaterialDef {
   id: MaterialId;
   name: string;
   rarity: 1 | 2 | 3 | 4;
   desc: string;
-  sellPrice: number;
+  tags: string[];
 }
-
-export type RecipeUnlock =
-  | { type: 'starter' }
-  | { type: 'chapter'; chapterId: number }
-  | { type: 'fragments'; pieces: number; minChapter: number; dropWeight: number };
 
 export interface RecipeDef {
   id: RecipeId;
   name: string;
   desc: string;
   inputs: Partial<Record<MaterialId, number>>;
-  sellPrice: number;
   unlock: RecipeUnlock;
   heal?: number;
   atkBonus?: number;
   defBonus?: number;
+  combatOnly?: boolean;
   storyFlag?: string;
-}
-
-export interface EquipmentDef {
-  id: EquipmentId;
-  name: string;
-  slot: EquipSlot;
-  desc: string;
-  inputs: Partial<Record<MaterialId, number>>;
-  unlockChapter: number;
-  atk: number;
-  def: number;
-  maxHp: number;
-  upgradeCost: Partial<Record<MaterialId, number>>;
-  upgradeGold: number;
-  upgradeAtk: number;
-  upgradeDef: number;
-  upgradeHp: number;
-  maxLevel: number;
-}
-
-export interface OwnedEquipment {
-  id: EquipmentId;
-  level: number;
+  exclusivePair?: ExclusivePairId;
+  exclusiveChoice?: 'a' | 'b';
 }
 
 export interface EnemyDef {
@@ -142,40 +117,64 @@ export interface EnemyDef {
   atk: number;
   def: number;
   loot: Partial<Record<MaterialId, [number, number]>>;
-  gold: [number, number];
-  minFloor: number;
+  minChapter: number;
+  boss?: boolean;
 }
 
 export interface ChapterDef {
   id: number;
+  actId: 1 | 2 | 3;
   title: string;
   summary: string;
   goal: string;
-  requireCraft?: RecipeId;
-  requireFloor?: number;
-  rewardGold: number;
+  biome: BiomeId;
+  requireCraft?: RecipeId[];
+  requireDungeonClear?: boolean;
+  requireExclusive?: ExclusivePairId;
+  requireBoss?: EnemyId;
   rewardMaterials?: Partial<Record<MaterialId, number>>;
   rewardRecipes?: RecipeId[];
-  rewardFragments?: Partial<Record<RecipeId, number>>;
+  rewardLore?: string[];
+  furnaceWard?: boolean;
 }
 
-export interface UpgradeLevel {
-  cost: number;
-  label: string;
-  desc: string;
-}
-
-export interface UpgradeDef {
-  id: UpgradeId;
-  name: string;
+export interface CommissionDef {
+  id: string;
+  title: string;
+  npc: string;
   blurb: string;
-  levels: UpgradeLevel[];
+  minChapter: number;
+  maxChapter?: number;
+  requireCraft?: RecipeId;
+  requireGather?: { materialId: MaterialId; amount: number };
+  requireDefeat?: EnemyId;
+  requireDungeonClear?: boolean;
+  rewardMaterials?: Partial<Record<MaterialId, number>>;
+  rewardRecipe?: RecipeId;
+  unlockHint?: string;
 }
 
-export interface RelicDef {
-  id: RelicId;
-  name: string;
-  desc: string;
+export interface LorePageDef {
+  id: string;
+  title: string;
+  body: string;
+  mainline: boolean;
+  chapterId?: number;
+}
+
+export interface InvestigateDef {
+  id: string;
+  title: string;
+  chapterId: number;
+  lines: { speaker: string; text: string }[];
+  choices?: {
+    id: string;
+    label: string;
+    exclusivePair?: ExclusivePairId;
+    exclusiveChoice?: 'a' | 'b';
+    unlockRecipe?: RecipeId;
+    setFlag?: string;
+  }[];
 }
 
 export interface PlayerStats {
@@ -183,21 +182,28 @@ export interface PlayerStats {
   hp: number;
   atk: number;
   def: number;
-  gold: number;
 }
 
 export interface Inventory {
   materials: Partial<Record<MaterialId, number>>;
   products: Partial<Record<RecipeId, number>>;
-  fragments: Partial<Record<RecipeId, number>>;
 }
 
+/** 腰包：最多 6 格，战斗中使用 */
+export type WaistBag = Array<RecipeId | null>;
+
 export type DungeonEvent =
-  | { type: 'merchant'; offerId: MaterialId; price: number; amount: number }
-  | { type: 'shrine'; heal: number; blessAtk: number }
+  | {
+      type: 'trade';
+      offerId: MaterialId;
+      amount: number;
+      costId: MaterialId;
+      costAmount: number;
+    }
+  | { type: 'shrine'; heal: number }
   | { type: 'trap'; damage: number }
-  | { type: 'cache'; materialId: MaterialId; amount: number; gold: number }
-  | { type: 'relic'; relicId: RelicId };
+  | { type: 'cache'; materialId: MaterialId; amount: number }
+  | { type: 'investigate'; hint: string };
 
 export interface MapRoom {
   kind: RoomKind;
@@ -207,32 +213,16 @@ export interface MapRoom {
 
 export interface DungeonState {
   seed: number;
-  floor: number;
-  maxFloorReached: number;
+  biome: BiomeId;
   roomIndex: number;
-  roomsThisFloor: number;
   rooms: MapRoom[];
   bag: Partial<Record<MaterialId, number>>;
-  goldBag: number;
   log: string[];
-  relics: RelicId[];
   runAtkBonus: number;
+  runDefBonus: number;
   elite?: boolean;
   pendingEnemy?: EnemyId;
   pendingEvent?: DungeonEvent;
-}
-
-export interface WorkshopState {
-  cauldron: number;
-  anvil: number;
-  ward: number;
-  hearth: number;
-}
-
-export interface EquippedLoadout {
-  weapon: EquipmentId | null;
-  armor: EquipmentId | null;
-  accessory: EquipmentId | null;
 }
 
 export interface CombatFx {
@@ -242,28 +232,36 @@ export interface CombatFx {
   text?: string;
 }
 
+export interface DialogueQueue {
+  title: string;
+  lines: { speaker: string; text: string }[];
+  returnScreen: Screen;
+}
+
 export interface GameState {
   screen: Screen;
   chapter: number;
   completedChapters: number[];
   unlockedRecipes: RecipeId[];
+  exclusiveChoices: Partial<Record<ExclusivePairId, 'a' | 'b'>>;
+  completedCommissions: string[];
+  loreUnlocked: string[];
+  investigationsDone: string[];
+  waistBag: WaistBag;
   player: PlayerStats;
   inventory: Inventory;
-  workshop: WorkshopState;
-  equipment: OwnedEquipment[];
-  equipped: EquippedLoadout;
   dungeon: DungeonState | null;
   runResult: {
     survived: boolean;
-    floors: number;
-    gold: number;
+    roomsCleared: number;
     materials: Partial<Record<MaterialId, number>>;
-    fragments: Partial<Record<RecipeId, number>>;
     message: string;
-    relics: RelicId[];
   } | null;
-  flags: Record<string, boolean | number>;
+  dialogue: DialogueQueue | null;
+  pendingInvestigate: string | null;
+  flags: Record<string, boolean | number | string>;
   toast: string | null;
   seenHelp: boolean;
   combatFx: CombatFx | null;
+  actWard: number;
 }

@@ -1,4 +1,4 @@
-import { CHAPTERS } from '../data/content';
+import { ACT_NAMES, CHAPTERS, LORE_PAGES } from '../data/content';
 import { getChapterMissing, useGame } from '../game/store';
 import { StatBar } from './StatBar';
 
@@ -8,6 +8,7 @@ export function Story() {
   const state = useGame();
   const missing = getChapterMissing(state);
   const current = CHAPTERS.find((c) => c.id === state.chapter)!;
+  const lore = LORE_PAGES.filter((p) => state.loreUnlocked.includes(p.id));
 
   return (
     <section className="screen panel-screen">
@@ -15,8 +16,8 @@ export function Story() {
       <div className="panel-head">
         <div>
           <p className="eyebrow">主线手记</p>
-          <h2>雾镇纪事</h2>
-          <p className="lede">炼金与探索推动故事。完成目标后在此领取章节奖励。</p>
+          <h2>雾镇纪事 · 九章</h2>
+          <p className="lede">炼金与短途推动故事。完成目标后在此领取章节进度。</p>
         </div>
         <button type="button" className="btn btn--ghost" onClick={() => setScreen('hub')}>
           返回大厅
@@ -24,7 +25,9 @@ export function Story() {
       </div>
 
       <article className="story-current">
-        <p className="eyebrow">进行中 · 第 {current.id} 章</p>
+        <p className="eyebrow">
+          进行中 · {ACT_NAMES[current.actId]} · 第 {current.id} 章
+        </p>
         <h3>{current.title}</h3>
         <p>{current.summary}</p>
         <p className="goal">{current.goal}</p>
@@ -58,6 +61,22 @@ export function Story() {
           );
         })}
       </div>
+
+      {lore.length > 0 && (
+        <>
+          <h3 className="section-label">已解锁残页</h3>
+          <ul className="inv-list">
+            {lore.map((p) => (
+              <li key={p.id}>
+                <div>
+                  <strong>{p.title}</strong>
+                  <span>{p.body}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
