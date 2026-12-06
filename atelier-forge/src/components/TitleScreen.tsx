@@ -73,8 +73,8 @@ export function TitleScreen() {
         <h1 className="brand">雾境炼金铺</h1>
         <p className="lede">
           {macApp
-            ? '本机应用运行中。存档写入 macOS 应用数据目录，不依赖浏览器。'
-            : '调查、炼药、短途雾廊。Mac 上可用 Tauri 壳打包为 .app / .dmg；浏览器也可玩并导出存档。'}
+            ? '本机应用运行中。存档写入 macOS 应用数据目录。配方书是唯一成长轴（存档 v4）。'
+            : '调查、炼药、短途雾廊；成长只靠配方书（存档 v4）。Mac 推荐用本地 Godot 工程，也可浏览器试玩并导出存档。'}
         </p>
         <div className="cta-row">
           <button type="button" className="btn btn--primary" onClick={newGame}>

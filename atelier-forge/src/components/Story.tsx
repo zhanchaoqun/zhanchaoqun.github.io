@@ -26,7 +26,7 @@ export function Story() {
 
       <article className="story-current">
         <p className="eyebrow">
-          进行中 · {ACT_NAMES[current.actId]} · 第 {current.id} 章
+          进行中 · 第 {current.actId} 幕 · {ACT_NAMES[current.actId]} · 第 {current.id} 章
         </p>
         <h3>{current.title}</h3>
         <p>{current.summary}</p>

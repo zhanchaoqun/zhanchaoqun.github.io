@@ -43,7 +43,7 @@ export function Hub() {
         </div>
         <div className="hub__copy">
           <p className="eyebrow">
-            第 {ACT_NAMES[chapter.actId]} 幕 · 第 {chapter.id} 章
+            第 {chapter.actId} 幕 · {ACT_NAMES[chapter.actId]} · 第 {chapter.id} 章
           </p>
           <h2>{chapter.title}</h2>
           <p className="lede">{chapter.summary}</p>

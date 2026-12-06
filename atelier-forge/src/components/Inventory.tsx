@@ -33,12 +33,12 @@ export function Inventory() {
       </div>
 
       <h3 className="section-label">腰包（战斗携带）</h3>
-      <ul className="chip-row">
+      <ul className="waist-grid">
         {waistBag.map((id, i) => (
-          <li key={i} className="chip">
+          <li key={i} className="waist-slot">
             {id ? (
               <>
-                {RECIPES.find((r) => r.id === id)?.name}
+                <strong>{RECIPES.find((r) => r.id === id)?.name}</strong>
                 <button type="button" className="btn btn--tiny" onClick={() => unpackWaist(i)}>
                   取回
                 </button>

@@ -25,7 +25,7 @@ import type {
 const WAIST_SIZE = 6;
 
 function freshPlayer() {
-  return { maxHp: 60, hp: 60, atk: 8, def: 2 };
+  return { maxHp: 72, hp: 72, atk: 9, def: 3 };
 }
 
 function emptyWaist(): WaistBag {
@@ -35,13 +35,16 @@ function emptyWaist(): WaistBag {
 function starterKit() {
   return {
     materials: {
-      moon_dew: 4,
-      ember_root: 2,
-      silver_moss: 1,
-      glow_cap: 2,
+      moon_dew: 6,
+      ember_root: 3,
+      silver_moss: 3,
+      glow_cap: 3,
       mist_thread: 1,
+      crystal_shard: 1,
     } as Partial<Record<MaterialId, number>>,
-    products: {} as Partial<Record<RecipeId, number>>,
+    products: {
+      heal_salve: 1,
+    } as Partial<Record<RecipeId, number>>,
   };
 }
 
@@ -441,8 +444,8 @@ export const useGame = create<GameState & Actions>()(
 
       rest: () => {
         const state = get();
-        const baseAtk = 8;
-        const baseDef = 2;
+        const baseAtk = 9;
+        const baseDef = 3;
         set({
           player: {
             ...state.player,
@@ -1117,6 +1120,7 @@ export const useGame = create<GameState & Actions>()(
             waistBag,
             flags,
             combatFx: null,
+            toast: null,
             dungeon: null,
             runResult: {
               survived: false,
@@ -1165,6 +1169,9 @@ export const useGame = create<GameState & Actions>()(
         } else {
           set({ toast: '逃跑失败！' });
           get().combatAction('guard');
+          if (get().screen === 'result') {
+            set({ toast: null });
+          }
         }
       },
 
@@ -1178,6 +1185,7 @@ export const useGame = create<GameState & Actions>()(
           screen: 'result',
           flags,
           combatFx: null,
+          toast: null,
           dungeon: null,
           runResult: {
             survived: true,

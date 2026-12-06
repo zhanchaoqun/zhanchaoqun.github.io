@@ -30,3 +30,9 @@ src-tauri/icons/android
 src-tauri/icons/ios
 *.dmg
 .DS_Store
+
+# Godot
+godot/.godot/
+godot/dist-mac/
+godot/**/*.tmp
+

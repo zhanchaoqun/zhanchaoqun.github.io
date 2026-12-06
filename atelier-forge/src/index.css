@@ -233,9 +233,8 @@ ul {
   border-radius: 8px;
   padding: clamp(1.5rem, 5vw, 3.5rem);
   background:
-    linear-gradient(180deg, transparent 20%, rgba(4, 12, 10, 0.88) 72%),
-    radial-gradient(circle at 30% 40%, rgba(212, 162, 74, 0.18), transparent 35%),
-    radial-gradient(circle at 70% 30%, rgba(47, 154, 116, 0.2), transparent 40%),
+    linear-gradient(180deg, transparent 18%, rgba(4, 12, 10, 0.9) 70%),
+    url('/art/title_bg.jpg') center / cover no-repeat,
     linear-gradient(145deg, #0a1a15, #04110d 60%, #0d241c);
 }
 
@@ -298,7 +297,8 @@ ul {
   border-radius: 8px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 70%, rgba(212, 162, 74, 0.35), transparent 45%),
+    linear-gradient(180deg, rgba(4, 12, 10, 0.15), rgba(4, 12, 10, 0.55)),
+    url('/art/hub_workshop.jpg') center / cover no-repeat,
     linear-gradient(180deg, #14352c 0%, #0a1a15 100%);
   border: 1px solid var(--line);
 }
@@ -569,7 +569,8 @@ ul {
   margin-bottom: 1.2rem;
   border: 1px solid var(--line);
   background:
-    radial-gradient(circle at 70% 30%, rgba(47, 154, 116, 0.18), transparent 40%),
+    linear-gradient(100deg, rgba(4, 12, 10, 0.75), rgba(4, 12, 10, 0.35)),
+    url('/art/dungeon_fog.jpg') center / cover no-repeat,
     linear-gradient(120deg, #0a1814, #122820 55%, #0a1411);
 }
 
@@ -1101,6 +1102,33 @@ ul {
   border-radius: 3px;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.waist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.55rem;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.waist-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-height: 3.4rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.waist-slot strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .chip--ok {

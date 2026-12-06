@@ -1,0 +1,30 @@
+; Engine configuration file.
+; Godot 4.3+ — open this folder in Godot on your Mac.
+config_version=5
+
+[application]
+config/name="雾境炼金铺"
+config/description="本地单机炼金工坊 + 短途雾廊（V1）"
+config/version="0.1.0"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+config/icon="res://icon.svg"
+
+[autoload]
+Content="*res://autoload/Content.gd"
+Game="*res://autoload/Game.gd"
+
+[display]
+window/size/viewport_width=1180
+window/size/viewport_height=780
+window/size/min_width=960
+window/size/min_height=640
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.05, 0.09, 0.07, 1)
+
+[gui]
+theme/custom_font=""

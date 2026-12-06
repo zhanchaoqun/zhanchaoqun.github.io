@@ -2,38 +2,22 @@
 
 本地优先的炼金工坊 + 短途雾廊 + 配方书成长。V1：9 章 / 3 幕，无装备无金币墙。
 
-**推荐平台：macOS 本地壳（Tauri）**；浏览器亦可玩，支持存档导入/导出。
+**Mac 推荐：Godot 工程**（`godot/`）。浏览器 / Tauri 亦可。
 
-## 核心循环
+## Mac · Godot（推荐）
 
-1. **调查 / 委托**：解锁互斥配方与手写委托  
-2. **炼金台**：用已学配方生产药剂 / 剧情道具  
-3. **腰包**：最多 6 格战斗用药  
-4. **短途雾廊**：5–8 房单图，抵达出口结算  
-5. **配方书**：唯一成长轴（章节 / 委托 / 互斥）
-
-## Mac 本地运行（推荐）
-
-需要：**macOS 11+**、[Node 20+](https://nodejs.org)、[Rust](https://rustup.rs)（`rustup` 默认工具链即可）。
+本机已装 Godot 4.3+ 时：
 
 ```bash
-cd atelier-forge
-npm install
-npm run mac:icon    # 首次：从 icons/icon.png 生成 icns 等
-npm run mac:dev     # 开发：打开原生窗口 + Vite HMR
-npm run mac:build   # 产出 .app 与 .dmg（仅可在 Mac 上执行）
+# 用 Godot 打开
+open -a Godot atelier-forge/godot/project.godot
+# 或
+godot4 --path atelier-forge/godot
 ```
 
-产物一般在：
+导出 `.app`：Godot → Project → Export → macOS（见 `godot/export_presets.cfg`）。
 
-- `src-tauri/target/release/bundle/macos/雾境炼金铺.app`
-- `src-tauri/target/release/bundle/dmg/`
-
-存档：Tauri 壳使用本机 store 文件（`mist-atelier-save.json`，位于应用数据目录）。标题画面可 **导出 / 导入** JSON，便于备份或从浏览器迁到 Mac 壳。
-
-### 首次在 Mac 打开未签名 .app
-
-若 Gatekeeper 拦截：右键 → 打开，或在「系统设置 → 隐私与安全性」允许。开发构建默认本地签名即可调试。
+美术在 `godot/assets/`；可用本机 ComfyUI 按同名文件替换。
 
 ## 浏览器开发
 
@@ -43,7 +27,18 @@ npm install
 npm run dev
 ```
 
-存档键：`atelier-forge-save-v4`（localStorage；不迁移 v3）。
+存档键：`atelier-forge-save-v4`（localStorage；不迁移 v3）。标题页可导入/导出 JSON。
+
+## 可选 · Tauri 壳
+
+```bash
+npm run mac:dev
+npm run mac:build   # 需在 Mac 上
+```
+
+## 核心循环
+
+调查 / 委托 → 炼药 → 腰包 6 格 → 短途雾廊 5–8 房 → 回铺。成长只靠配方书。
 
 ## 互斥三对
 

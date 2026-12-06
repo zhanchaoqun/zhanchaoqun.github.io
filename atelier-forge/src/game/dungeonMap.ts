@@ -23,16 +23,16 @@ export function generateRunRooms(
     if (isLast) {
       kind = 'exit';
     } else if (i === 0) {
-      kind = pick(rng, ['gather', 'combat', 'investigate'] as RoomKind[]);
+      kind = pick(rng, ['gather', 'gather', 'investigate'] as RoomKind[]);
     } else {
       const roll = rng();
-      if (roll < (safer ? 0.08 : 0.14)) kind = 'elite';
-      else if (roll < (safer ? 0.32 : 0.48)) kind = 'combat';
-      else if (roll < (safer ? 0.55 : 0.62)) kind = 'gather';
+      if (roll < (safer ? 0.06 : 0.1)) kind = 'elite';
+      else if (roll < (safer ? 0.28 : 0.38)) kind = 'combat';
+      else if (roll < (safer ? 0.58 : 0.62)) kind = 'gather';
       else if (roll < 0.72) kind = 'trade';
-      else if (roll < 0.8) kind = 'shrine';
-      else if (roll < (moreInvest ? 0.92 : 0.86)) kind = 'investigate';
-      else if (roll < 0.94) kind = 'trap';
+      else if (roll < 0.82) kind = 'shrine';
+      else if (roll < (moreInvest ? 0.93 : 0.88)) kind = 'investigate';
+      else if (roll < 0.95) kind = 'trap';
       else kind = 'cache';
     }
     rooms.push({ kind, revealed: i === 0, cleared: false });

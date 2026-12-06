@@ -13,7 +13,8 @@
     "tauri:build": "tauri build",
     "mac:dev": "tauri dev",
     "mac:build": "tauri build --bundles app,dmg",
-    "mac:icon": "tauri icon src-tauri/icons/icon.png"
+    "mac:icon": "tauri icon src-tauri/icons/icon.png",
+    "godot:hint": "echo Open atelier-forge/godot/project.godot in Godot 4.3+"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
