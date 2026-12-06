@@ -1,6 +1,7 @@
-import { MATERIALS, RELICS } from '../data/content';
+import { MATERIALS, RELICS, ROOM_LABEL } from '../data/content';
 import { useGame } from '../game/store';
 import type { MaterialId } from '../game/types';
+import { PixelSprite } from '../pixel/PixelSprite';
 import { StatBar } from './StatBar';
 
 export function Dungeon() {
@@ -10,14 +11,11 @@ export function Dungeon() {
 
   if (!dungeon) return null;
 
-  const progress = Math.min(
-    100,
-    (dungeon.roomIndex / Math.max(1, dungeon.roomsThisFloor)) * 100,
-  );
   const bag = (Object.entries(dungeon.bag) as [MaterialId, number][]).filter(
     ([, n]) => n > 0,
   );
-  const floorClear = dungeon.roomIndex >= dungeon.roomsThisFloor;
+  const current = dungeon.rooms[Math.min(dungeon.roomIndex, dungeon.rooms.length - 1)];
+  const atExit = current?.kind === 'exit' && current.cleared;
 
   return (
     <section className="screen dungeon-screen">
@@ -25,17 +23,44 @@ export function Dungeon() {
       <div className="dungeon-hero">
         <div className="dungeon-fog" aria-hidden />
         <div className="dungeon-copy">
-          <p className="eyebrow">雾廊地牢 · Roguelike 短途</p>
+          <p className="eyebrow">雾廊地牢 · 地图探索</p>
           <h2>第 {dungeon.floor} 层</h2>
           <p className="lede">
-            房间 {Math.min(dungeon.roomIndex + 1, dungeon.roomsThisFloor)} /{' '}
-            {dungeon.roomsThisFloor}
-            {floorClear ? ' · 本层探完，可继续下行' : ''}
+            房间 {Math.min(dungeon.roomIndex + 1, dungeon.rooms.length)} /{' '}
+            {dungeon.rooms.length}
+            {atExit ? ' · 出口已打开' : ''}
           </p>
-          <div className="floor-meter" aria-hidden>
-            <div style={{ width: `${progress}%` }} />
-          </div>
         </div>
+        <div className="dungeon-hero__sprite">
+          <PixelSprite kind="player" anim="idle" scale={3} />
+        </div>
+      </div>
+
+      <div className="floor-map" aria-label="本层地图">
+        {dungeon.rooms.map((room, i) => {
+          const active = i === dungeon.roomIndex && !room.cleared;
+          const here = i === Math.min(dungeon.roomIndex, dungeon.rooms.length - 1);
+          return (
+            <div
+              key={`${dungeon.floor}-${i}`}
+              className={[
+                'floor-map__cell',
+                room.revealed ? 'is-revealed' : 'is-hidden',
+                room.cleared ? 'is-cleared' : '',
+                here ? 'is-here' : '',
+                active ? 'is-active' : '',
+                `is-${room.kind}`,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <span className="floor-map__idx">{i + 1}</span>
+              <strong>
+                {room.revealed ? ROOM_LABEL[room.kind] ?? room.kind : '???'}
+              </strong>
+            </div>
+          );
+        })}
       </div>
 
       <div className="dungeon-body">
@@ -69,13 +94,13 @@ export function Dungeon() {
               ))}
             </ul>
           )}
-          <p className="hint">战败只保留半数素材；主动撤回则全拿。</p>
+          <p className="hint">配方碎片掉落会直接记入图鉴袋；素材战败减半。</p>
         </aside>
       </div>
 
       <div className="cta-row dungeon-actions">
         <button type="button" className="btn btn--primary" onClick={exploreRoom}>
-          {floorClear ? '深入下一层' : '继续探索'}
+          {atExit ? '深入下一层' : '探索当前房间'}
         </button>
         <button type="button" className="btn btn--ghost" onClick={abandonRun}>
           撤回工坊

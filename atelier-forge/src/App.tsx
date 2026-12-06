@@ -1,6 +1,8 @@
+import { Codex } from './components/Codex';
 import { Combat } from './components/Combat';
 import { Dungeon } from './components/Dungeon';
 import { Event } from './components/Event';
+import { Gear } from './components/Gear';
 import { Help } from './components/Help';
 import { Hub } from './components/Hub';
 import { Inventory } from './components/Inventory';
@@ -20,6 +22,8 @@ export default function App() {
       {screen === 'title' && <TitleScreen />}
       {screen === 'hub' && <Hub />}
       {screen === 'workshop' && <Workshop />}
+      {screen === 'codex' && <Codex />}
+      {screen === 'gear' && <Gear />}
       {screen === 'inventory' && <Inventory />}
       {screen === 'upgrades' && <Upgrades />}
       {screen === 'help' && <Help />}

@@ -26,22 +26,25 @@ export function Help() {
       </div>
       <ol className="help-list">
         <li>
-          <strong>炼金台</strong>
-          <span>用素材按配方组装药剂、护符与剧情道具。</span>
-        </li>
-        <li>
-          <strong>雾廊地牢</strong>
+          <strong>炼金与配方</strong>
           <span>
-            每趟是短途 roguelike：战斗、采集、商人、祭坛、遗物与陷阱。战败只留半数素材；主动撤回全拿。
+            起手 3 条配方。完成主线章节会直接学会关键配方；其余靠地牢掉「配方碎片」在图鉴里拼合（2~4
+            片，掉率克制，不强制肝）。
           </span>
         </li>
         <li>
-          <strong>工坊改造</strong>
-          <span>金币可永久提升攻击、防御、生命上限与成品售价。</span>
+          <strong>雾廊地图</strong>
+          <span>
+            每层预生成房间：战斗、精英、采集、商人、祭坛、遗物等。探索会点亮下一格。
+          </span>
         </li>
         <li>
-          <strong>主线手记</strong>
-          <span>完成炼成目标与层数目标后领取章节奖励，解锁新配方。</span>
+          <strong>装备养成</strong>
+          <span>打造武器/防具/饰品并强化，永久提升实战属性。</span>
+        </li>
+        <li>
+          <strong>工坊改造</strong>
+          <span>金币升级炉具，提高售价、基础攻防与生命。</span>
         </li>
       </ol>
     </section>

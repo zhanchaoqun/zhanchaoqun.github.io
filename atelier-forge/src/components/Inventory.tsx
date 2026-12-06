@@ -16,6 +16,9 @@ export function Inventory() {
   const products = (Object.entries(inventory.products) as [RecipeId, number][]).filter(
     ([, n]) => n > 0,
   );
+  const frags = (Object.entries(inventory.fragments) as [RecipeId, number][]).filter(
+    ([, n]) => n > 0,
+  );
 
   return (
     <section className="screen panel-screen">
@@ -24,12 +27,34 @@ export function Inventory() {
         <div>
           <p className="eyebrow">库存柜</p>
           <h2>素材与成品</h2>
-          <p className="lede">药剂可在战前或战斗中使用；多余素材也能卖成金币。</p>
+          <p className="lede">
+            药剂可在战前或战斗中使用；配方碎片请去「配方图鉴」拼合。
+          </p>
         </div>
-        <button type="button" className="btn btn--ghost" onClick={() => setScreen('hub')}>
-          返回大厅
-        </button>
+        <div className="btn-cluster">
+          <button type="button" className="btn btn--ghost" onClick={() => setScreen('codex')}>
+            配方图鉴
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={() => setScreen('hub')}>
+            返回大厅
+          </button>
+        </div>
       </div>
+      {frags.length > 0 && (
+        <>
+          <h3 className="section-label">配方碎片</h3>
+          <ul className="chip-row">
+            {frags.map(([id, n]) => {
+              const r = RECIPES.find((x) => x.id === id);
+              return (
+                <li key={id} className="chip">
+                  {r?.name ?? id} x{n}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
 
       <div className="inv-columns">
         <div>
