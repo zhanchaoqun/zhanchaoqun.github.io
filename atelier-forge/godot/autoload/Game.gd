@@ -254,8 +254,8 @@ func enter_dungeon() -> void:
 	if player.hp <= 0:
 		show_toast("先回去休息吧。")
 		return
-	var prefer_safer := exclusive_choices.get("pair_reveal", "") == "b"
-	var prefer_invest := exclusive_choices.get("pair_reveal", "") == "a"
+	var prefer_safer: bool = str(exclusive_choices.get("pair_reveal", "")) == "b"
+	var prefer_invest: bool = str(exclusive_choices.get("pair_reveal", "")) == "a"
 	var rooms: Array = _gen_rooms(prefer_safer, prefer_invest)
 	dungeon = {
 		"seed": Time.get_unix_time_from_system(),

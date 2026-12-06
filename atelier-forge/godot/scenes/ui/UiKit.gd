@@ -1,11 +1,11 @@
 extends RefCounted
 class_name UiKit
 
-const INK := Color("e8d5b5")
-const MUTED := Color("9bb0a4")
-const PINE := Color("2f9a74")
-const AMBER := Color("c8922a")
-const PANEL_BG := Color(0.05, 0.09, 0.07, 0.82)
+const INK := Color("1e3328")
+const MUTED := Color("4d6a5c")
+const PINE := Color("2a7a5c")
+const AMBER := Color("b8862d")
+const PANEL_BG := Color(1.0, 0.99, 0.96, 0.9)
 
 static func label(text: String, size: int = 16, color: Color = INK) -> Label:
 	var l := Label.new()
@@ -20,8 +20,8 @@ static func button(text: String, primary: bool = false) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 36)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.78, 0.57, 0.16, 0.25) if primary else Color(0, 0, 0, 0.35)
-	sb.border_color = AMBER if primary else Color(0.55, 0.65, 0.58, 0.45)
+	sb.bg_color = Color(0.83, 0.64, 0.25, 0.35) if primary else Color(1, 1, 1, 0.55)
+	sb.border_color = AMBER if primary else Color(0.35, 0.55, 0.45, 0.45)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(3)
 	sb.content_margin_left = 12
@@ -37,7 +37,7 @@ static func panel() -> PanelContainer:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PANEL_BG
 	sb.set_border_width_all(1)
-	sb.border_color = Color(0.55, 0.65, 0.58, 0.35)
+	sb.border_color = Color(0.35, 0.55, 0.45, 0.28)
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 16
 	sb.content_margin_right = 16

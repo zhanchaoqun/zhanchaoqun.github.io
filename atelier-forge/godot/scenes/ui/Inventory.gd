@@ -46,7 +46,7 @@ func refresh() -> void:
 		var recipe: Dictionary = Content.RECIPES.get(rid, {})
 		if recipe.get("combat", false):
 			var pack := UiKit.button("装腰包", true)
-			var capture_r := rid
+			var capture_r: String = str(rid)
 			pack.pressed.connect(func(): Game.pack_waist(capture_r))
 			row.add_child(pack)
 

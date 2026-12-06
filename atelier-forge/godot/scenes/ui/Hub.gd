@@ -32,7 +32,7 @@ func refresh() -> void:
 	copy.add_child(UiKit.label(str(ch.get("title", "")), 28, UiKit.AMBER))
 	copy.add_child(UiKit.label(str(ch.get("summary", "")), 15, UiKit.MUTED))
 	var missing: Array = Game.chapter_missing()
-	var goal := "条件已齐，可去主线领取进度。" if missing.is_empty() else "；".join(missing)
+	var goal: String = "条件已齐，可去主线领取进度。" if missing.is_empty() else "；".join(PackedStringArray(missing))
 	copy.add_child(UiKit.label("当前目标：%s" % goal, 15, UiKit.PINE))
 	copy.add_child(UiKit.label("HP %d/%d · ATK %d · DEF %d" % [Game.player.hp, Game.player.max_hp, Game.player.atk, Game.player.def], 14, UiKit.MUTED))
 

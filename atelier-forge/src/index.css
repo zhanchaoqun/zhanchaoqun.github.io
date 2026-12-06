@@ -1,18 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+XiaoWei&display=swap');
 
 :root {
-  --bg-deep: #071410;
-  --bg-mid: #0d221c;
-  --bg-panel: rgba(14, 36, 30, 0.82);
-  --ink: #e7efe6;
-  --muted: #9bb0a4;
-  --amber: #d4a24a;
-  --amber-hot: #f0c56a;
-  --pine: #1f6b52;
-  --pine-bright: #2f9a74;
+  --bg-deep: #e8f2ea;
+  --bg-mid: #f4faf5;
+  --bg-panel: rgba(255, 252, 245, 0.88);
+  --ink: #1e3328;
+  --muted: #4d6a5c;
+  --amber: #b8862d;
+  --amber-hot: #d4a24a;
+  --pine: #2a7a5c;
+  --pine-bright: #3a9a74;
   --danger: #c45c4a;
-  --line: rgba(212, 162, 74, 0.28);
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --line: rgba(46, 110, 80, 0.22);
+  --shadow: 0 18px 40px rgba(40, 70, 55, 0.12);
   --font-display: 'ZCOOL XiaoWei', 'Noto Serif SC', serif;
   --font-body: 'Noto Sans SC', sans-serif;
   color: var(--ink);
@@ -40,10 +40,9 @@ body,
 body {
   min-height: 100vh;
   background:
-    radial-gradient(ellipse 90% 60% at 50% -10%, rgba(47, 154, 116, 0.22), transparent 55%),
-    radial-gradient(ellipse 50% 40% at 85% 20%, rgba(212, 162, 74, 0.12), transparent 50%),
-    radial-gradient(ellipse 40% 50% at 10% 80%, rgba(15, 70, 55, 0.45), transparent 55%),
-    linear-gradient(165deg, #06110e 0%, #0b1c17 45%, #08140f 100%);
+    radial-gradient(ellipse 90% 55% at 50% -5%, rgba(180, 220, 200, 0.55), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 90% 15%, rgba(255, 220, 150, 0.28), transparent 50%),
+    linear-gradient(165deg, #f7fcf8 0%, #e7f3ea 45%, #dff0e6 100%);
   background-attachment: fixed;
 }
 
@@ -205,7 +204,7 @@ ul {
   width: min(180px, 34vw);
   height: 1.35rem;
   border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(46, 110, 80, 0.12);
   overflow: hidden;
 }
 
@@ -233,9 +232,10 @@ ul {
   border-radius: 8px;
   padding: clamp(1.5rem, 5vw, 3.5rem);
   background:
-    linear-gradient(180deg, transparent 18%, rgba(4, 12, 10, 0.9) 70%),
+    linear-gradient(180deg, transparent 35%, rgba(255, 252, 245, 0.82) 78%),
     url('/art/title_bg.jpg') center / cover no-repeat,
-    linear-gradient(145deg, #0a1a15, #04110d 60%, #0d241c);
+    linear-gradient(145deg, #dfeee4, #f7fcf8);
+  color: var(--ink);
 }
 
 .title-screen__glow {
@@ -253,8 +253,8 @@ ul {
 .title-screen__mist {
   position: absolute;
   inset: auto 0 0;
-  height: 45%;
-  background: linear-gradient(180deg, transparent, rgba(7, 20, 16, 0.85));
+  height: 40%;
+  background: linear-gradient(180deg, transparent, rgba(255, 252, 245, 0.7));
   pointer-events: none;
 }
 
@@ -268,7 +268,7 @@ ul {
   font-size: clamp(2.8rem, 9vw, 4.6rem);
   line-height: 1.05;
   margin-bottom: 0.85rem;
-  text-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 2px 12px rgba(255, 252, 245, 0.8);
 }
 
 @keyframes pulse {
@@ -297,9 +297,9 @@ ul {
   border-radius: 8px;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(4, 12, 10, 0.15), rgba(4, 12, 10, 0.55)),
+    linear-gradient(180deg, rgba(255, 252, 245, 0.05), rgba(255, 252, 245, 0.2)),
     url('/art/hub_workshop.jpg') center / cover no-repeat,
-    linear-gradient(180deg, #14352c 0%, #0a1a15 100%);
+    linear-gradient(180deg, #e8f4ec 0%, #d5ebe0 100%);
   border: 1px solid var(--line);
 }
 
@@ -569,9 +569,9 @@ ul {
   margin-bottom: 1.2rem;
   border: 1px solid var(--line);
   background:
-    linear-gradient(100deg, rgba(4, 12, 10, 0.75), rgba(4, 12, 10, 0.35)),
+    linear-gradient(100deg, rgba(255, 252, 245, 0.55), rgba(255, 252, 245, 0.15)),
     url('/art/dungeon_fog.jpg') center / cover no-repeat,
-    linear-gradient(120deg, #0a1814, #122820 55%, #0a1411);
+    linear-gradient(120deg, #e8f4ec, #d5ebe0);
 }
 
 .dungeon-fog {

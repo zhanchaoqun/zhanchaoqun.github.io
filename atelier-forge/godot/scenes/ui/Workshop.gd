@@ -40,6 +40,6 @@ func refresh() -> void:
 			needs.append("%s %d/%d" % [Content.material_name(mid), int(Game.materials.get(mid, 0)), int(recipe.inputs[mid])])
 		info.add_child(UiKit.label(" · ".join(needs), 12, UiKit.MUTED))
 		var craft := UiKit.button("炼成", true)
-		var capture := rid
+		var capture: String = str(rid)
 		craft.pressed.connect(func(): Game.craft(capture))
 		row.add_child(craft)
