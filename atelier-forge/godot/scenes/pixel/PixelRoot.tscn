@@ -27,7 +27,7 @@ offset_left = 14.0
 offset_top = 6.0
 offset_right = 120.0
 offset_bottom = 18.0
-theme_override_colors/font_color = Color(0.831, 0.941, 0.847, 1)
+theme_override_colors/font_color = Color(0.231, 0.165, 0.118, 1)
 theme_override_font_sizes/font_size = 8
 text = "HP"
 
@@ -37,7 +37,7 @@ offset_left = 100.0
 offset_top = 6.0
 offset_right = 420.0
 offset_bottom = 22.0
-theme_override_colors/font_color = Color(0.957, 0.847, 0.471, 1)
+theme_override_colors/font_color = Color(0.545, 0.353, 0.169, 1)
 theme_override_font_sizes/font_size = 8
 horizontal_alignment = 1
 autowrap_mode = 3

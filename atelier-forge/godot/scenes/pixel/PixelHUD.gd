@@ -30,7 +30,7 @@ func show_title() -> void:
 	banner.position = Vector2(120, 28)
 	banner.size = Vector2(240, 48)
 	root.add_child(banner)
-	var title := PixelArt.make_label("雾境炼金铺", 16, PixelArt.AMBER_5)
+	var title := PixelArt.make_label("雾境炼金铺", 16, PixelArt.WOOD)
 	title.position = Vector2(168, 40)
 	root.add_child(title)
 	var start := PixelArt.make_btn("点燃炉火", true)

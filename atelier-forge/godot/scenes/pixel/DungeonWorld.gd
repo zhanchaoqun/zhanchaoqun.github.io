@@ -61,10 +61,10 @@ func _build() -> void:
 				id = 1
 			PixelArt.sprite_from(TILES, Rect2(id * 16, 0, 16, 16), self, Vector2(x * 16, y * 16), 0)
 
-	# corner dim
-	for rect in [Rect2(16, 16, 64, 48), Rect2(400, 16, 64, 48), Rect2(16, 200, 64, 48), Rect2(400, 200, 64, 48)]:
+	# 柔和暗角（田园而非阴森）
+	for rect in [Rect2(16, 16, 48, 36), Rect2(416, 16, 48, 36), Rect2(16, 212, 48, 36), Rect2(416, 212, 48, 36)]:
 		var dim := ColorRect.new()
-		dim.color = Color(0.1, 0.16, 0.13, 0.28)
+		dim.color = Color(0.35, 0.28, 0.18, 0.18)
 		dim.position = rect.position
 		dim.size = rect.size
 		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE

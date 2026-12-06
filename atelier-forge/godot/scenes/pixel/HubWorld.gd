@@ -28,6 +28,7 @@ func _ready() -> void:
 	add_child(_hint)
 
 func _build_room() -> void:
+	# 室内木地板 + 墙，星露谷小农舍气质
 	for y in range(17):
 		for x in range(30):
 			var id := 0
@@ -35,7 +36,9 @@ func _build_room() -> void:
 				id = 2
 			elif x >= 19 and x <= 24 and y >= 9 and y <= 12:
 				id = 6
-			elif (x + y * 5) % 17 == 0:
+			elif y == 15 and x > 0 and x < 29:
+				id = 3 # 门口外一点草
+			elif (x + y * 5) % 19 == 0:
 				id = 5
 			else:
 				id = 0

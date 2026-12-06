@@ -1,14 +1,18 @@
 extends RefCounted
 class_name PixelArt
 
+## 星露谷气质：羊皮纸 UI + 暖木描边 + 柔和田园色
+
 const NEAREST := CanvasItem.TEXTURE_FILTER_NEAREST
-const INK := Color("141C18")
-const MOSS_0 := Color("1A2A22")
-const MOSS_5 := Color("A8C8B0")
-const MOSS_6 := Color("D4E8D8")
-const AMBER_4 := Color("E8B048")
-const AMBER_5 := Color("F4D878")
-const HP := Color("D06058")
+const INK := Color("3B2A1E")
+const MOSS_0 := Color("3B2A1E")
+const MOSS_5 := Color("7A6A55")
+const MOSS_6 := Color("3B2A1E")
+const AMBER_4 := Color("E8C85A")
+const AMBER_5 := Color("8B5A2B")
+const HP := Color("E85A5A")
+const PARCHMENT := Color("F7E8C8")
+const WOOD := Color("8B5A2B")
 
 static func tex(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
@@ -31,7 +35,7 @@ static func sprite_from(path: String, region: Rect2, parent: Node, pos: Vector2,
 	parent.add_child(s)
 	return s
 
-static func make_label(text: String, size: int = 8, color: Color = MOSS_6) -> Label:
+static func make_label(text: String, size: int = 8, color: Color = INK) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
@@ -56,13 +60,7 @@ static func make_btn(text: String, primary: bool = false) -> Button:
 		b.add_theme_stylebox_override("normal", sb)
 		b.add_theme_stylebox_override("hover", sb)
 		b.add_theme_stylebox_override("pressed", sb)
-	else:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = AMBER_4 if primary else Color("2C4036")
-		sb.set_border_width_all(1)
-		sb.border_color = AMBER_5 if primary else Color("7A9E82")
-		b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_color_override("font_color", MOSS_0 if primary else MOSS_6)
+	b.add_theme_color_override("font_color", INK)
 	return b
 
 static func nine_panel(size: Vector2) -> NinePatchRect:
