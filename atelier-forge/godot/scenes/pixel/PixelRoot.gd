@@ -75,6 +75,11 @@ func _on_state() -> void:
 func _on_toast(t: String) -> void:
 	toast.text = t
 	toast.visible = t != ""
+	if t != "":
+		get_tree().create_timer(2.2).timeout.connect(func():
+			if toast.text == t:
+				Game.clear_toast()
+		)
 
 func _refresh_status() -> void:
 	if Game.screen in ["title"]:

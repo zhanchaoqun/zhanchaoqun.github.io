@@ -59,7 +59,7 @@ func _build() -> void:
 	_add_wall_rect(Rect2(464, 0, 16, 270))
 
 	var title := PixelArt.make_label("雾廊 · 房间 %d/%d · %s" % [idx + 1, rooms.size(), _kind_name(_room_kind)], 8, Color("e8f6ff"))
-	title.position = Vector2(16, 8)
+	title.position = Vector2(16, 20)
 	title.z_index = 10
 	add_child(title)
 

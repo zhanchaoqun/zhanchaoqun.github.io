@@ -23,6 +23,16 @@ func _physics_process(delta: float) -> void:
 		Input.get_axis("ui_left", "ui_right"),
 		Input.get_axis("ui_up", "ui_down")
 	)
+	# WASD（不依赖编辑器里是否改过 ui_* 映射）
+	if Input.is_physical_key_pressed(KEY_A):
+		input.x -= 1
+	if Input.is_physical_key_pressed(KEY_D):
+		input.x += 1
+	if Input.is_physical_key_pressed(KEY_W):
+		input.y -= 1
+	if Input.is_physical_key_pressed(KEY_S):
+		input.y += 1
+	input = input.limit_length(1.0)
 	if input != Vector2.ZERO:
 		facing = input.normalized()
 		velocity = facing * SPEED
