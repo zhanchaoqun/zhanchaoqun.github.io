@@ -21,8 +21,9 @@ func show_title() -> void:
 	bg.texture = PixelArt.tex("res://assets/pixel/title_bg.png")
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.position = Vector2.ZERO
+	bg.size = Vector2(480, 270)
 	root.add_child(bg)
 	var banner := TextureRect.new()
 	banner.texture = PixelArt.tex("res://assets/pixel/title_banner.png")
