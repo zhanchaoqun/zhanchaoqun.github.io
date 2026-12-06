@@ -1,4 +1,4 @@
-import { MATERIALS, RELICS, ROOM_LABEL } from '../data/content';
+import { BIOME_LABEL, MATERIALS, ROOM_LABEL } from '../data/content';
 import { useGame } from '../game/store';
 import type { MaterialId } from '../game/types';
 import { PixelSprite } from '../pixel/PixelSprite';
@@ -8,6 +8,7 @@ export function Dungeon() {
   const dungeon = useGame((s) => s.dungeon);
   const exploreRoom = useGame((s) => s.exploreRoom);
   const abandonRun = useGame((s) => s.abandonRun);
+  const waistBag = useGame((s) => s.waistBag);
 
   if (!dungeon) return null;
 
@@ -15,7 +16,7 @@ export function Dungeon() {
     ([, n]) => n > 0,
   );
   const current = dungeon.rooms[Math.min(dungeon.roomIndex, dungeon.rooms.length - 1)];
-  const atExit = current?.kind === 'exit' && current.cleared;
+  const atExit = current?.kind === 'exit';
 
   return (
     <section className="screen dungeon-screen">
@@ -23,12 +24,12 @@ export function Dungeon() {
       <div className="dungeon-hero">
         <div className="dungeon-fog" aria-hidden />
         <div className="dungeon-copy">
-          <p className="eyebrow">雾廊地牢 · 地图探索</p>
-          <h2>第 {dungeon.floor} 层</h2>
+          <p className="eyebrow">短途雾廊</p>
+          <h2>{BIOME_LABEL[dungeon.biome] ?? dungeon.biome}</h2>
           <p className="lede">
             房间 {Math.min(dungeon.roomIndex + 1, dungeon.rooms.length)} /{' '}
             {dungeon.rooms.length}
-            {atExit ? ' · 出口已打开' : ''}
+            {atExit ? ' · 前方是出口' : ''}
           </p>
         </div>
         <div className="dungeon-hero__sprite">
@@ -36,13 +37,13 @@ export function Dungeon() {
         </div>
       </div>
 
-      <div className="floor-map" aria-label="本层地图">
+      <div className="floor-map" aria-label="本趟地图">
         {dungeon.rooms.map((room, i) => {
           const active = i === dungeon.roomIndex && !room.cleared;
           const here = i === Math.min(dungeon.roomIndex, dungeon.rooms.length - 1);
           return (
             <div
-              key={`${dungeon.floor}-${i}`}
+              key={`${dungeon.seed}-${i}`}
               className={[
                 'floor-map__cell',
                 room.revealed ? 'is-revealed' : 'is-hidden',
@@ -74,15 +75,9 @@ export function Dungeon() {
         </div>
         <aside className="run-bag">
           <h3 className="section-label">本趟背包</h3>
-          <p className="gold">金币 +{dungeon.goldBag}</p>
-          {dungeon.relics.length > 0 && (
-            <ul className="relic-list">
-              {dungeon.relics.map((id) => {
-                const r = RELICS.find((x) => x.id === id)!;
-                return <li key={id}>{r.name}</li>;
-              })}
-            </ul>
-          )}
+          <p className="hint">
+            腰包 {waistBag.filter(Boolean).length}/6 · 战败素材减半
+          </p>
           {bag.length === 0 ? (
             <p className="empty">还没采到东西。</p>
           ) : (
@@ -94,13 +89,12 @@ export function Dungeon() {
               ))}
             </ul>
           )}
-          <p className="hint">配方碎片掉落会直接记入图鉴袋；素材战败减半。</p>
         </aside>
       </div>
 
       <div className="cta-row dungeon-actions">
         <button type="button" className="btn btn--primary" onClick={exploreRoom}>
-          {atExit ? '深入下一层' : '探索当前房间'}
+          {atExit ? '抵达出口' : '探索当前房间'}
         </button>
         <button type="button" className="btn btn--ghost" onClick={abandonRun}>
           撤回工坊

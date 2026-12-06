@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { ENEMIES } from '../data/content';
-import { totalAtk, totalDef, totalMaxHp } from '../game/equipment';
+import { ENEMIES, RECIPES } from '../data/content';
 import { useGame } from '../game/store';
 import { PixelSprite } from '../pixel/PixelSprite';
 import { StatBar } from './StatBar';
@@ -12,7 +11,7 @@ export function Combat() {
   const clearCombatFx = state.clearCombatFx;
   const combatAction = state.combatAction;
   const fleeCombat = state.fleeCombat;
-  const products = state.inventory.products;
+  const waistBag = state.waistBag;
 
   useEffect(() => {
     if (!combatFx) return;
@@ -23,12 +22,15 @@ export function Combat() {
   if (!dungeon?.pendingEnemy) return null;
   const enemy = ENEMIES.find((e) => e.id === dungeon.pendingEnemy)!;
   const enemyHp = Number(state.flags.combat_hp ?? enemy.hp);
-  const enemyMax = enemy.hp + Math.floor(dungeon.floor * 3) + 4;
+  const enemyMax = Math.floor(enemy.hp * (dungeon.elite ? 1.25 : 1)) + 4;
   const pct = Math.max(0, Math.min(100, (enemyHp / enemyMax) * 100));
-  const hasHeal =
-    (products.heal_salve ?? 0) > 0 ||
-    (products.phoenix_elixir ?? 0) > 0 ||
-    (products.clarity_tea ?? 0) > 0;
+  const hasHeal = waistBag.some((id) => {
+    if (!id) return false;
+    return Boolean(RECIPES.find((r) => r.id === id)?.heal);
+  });
+  const atk = state.player.atk + state.actWard + (dungeon.runAtkBonus ?? 0);
+  const def =
+    state.player.def + Math.floor(state.actWard / 2) + (dungeon.runDefBonus ?? 0);
 
   const playerAnim =
     combatFx?.kind === 'guard'
@@ -53,15 +55,14 @@ export function Combat() {
           <p className="eyebrow">你</p>
           <PixelSprite kind="player" anim={playerAnim} scale={5} />
           <p className="hp-label">
-            HP {state.player.hp}/{totalMaxHp(state)} · ATK {totalAtk(state)} · DEF{' '}
-            {totalDef(state)}
+            HP {state.player.hp}/{state.player.maxHp} · ATK {atk} · DEF {def}
           </p>
           {combatFx?.kind === 'heal' && combatFx.text && (
-            <span className={`fx-float fx-float--heal`}>{combatFx.text}</span>
+            <span className="fx-float fx-float--heal">{combatFx.text}</span>
           )}
         </div>
         <div className="fighter fighter--enemy">
-          <p className="eyebrow">{dungeon.elite ? '精英' : '敌人'}</p>
+          <p className="eyebrow">{enemy.boss ? 'Boss' : dungeon.elite ? '精英' : '敌人'}</p>
           <h2>{enemy.name}</h2>
           <PixelSprite kind="enemy" enemyId={enemy.id} anim={enemyAnim} scale={5} flip />
           <div className="enemy-meter">
@@ -84,6 +85,15 @@ export function Combat() {
             <li key={`${i}-${line}`}>{line}</li>
           ))}
         </ul>
+        <p className="hint">
+          腰包：
+          {waistBag.filter(Boolean).length
+            ? waistBag
+                .filter(Boolean)
+                .map((id) => RECIPES.find((r) => r.id === id)?.name)
+                .join('、')
+            : '空'}
+        </p>
       </div>
       <div className="combat-actions">
         <button type="button" className="btn btn--primary" onClick={() => combatAction('attack')}>

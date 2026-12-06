@@ -6,17 +6,15 @@ import { StatBar } from './StatBar';
 export function Inventory() {
   const setScreen = useGame((s) => s.setScreen);
   const inventory = useGame((s) => s.inventory);
-  const useProduct = useGame((s) => s.useProduct);
-  const sellProduct = useGame((s) => s.sellProduct);
-  const sellMaterial = useGame((s) => s.sellMaterial);
+  const waistBag = useGame((s) => s.waistBag);
+  const packWaist = useGame((s) => s.packWaist);
+  const unpackWaist = useGame((s) => s.unpackWaist);
+  const applyProduct = useGame((s) => s.useProduct);
 
   const mats = (Object.entries(inventory.materials) as [MaterialId, number][]).filter(
     ([, n]) => n > 0,
   );
   const products = (Object.entries(inventory.products) as [RecipeId, number][]).filter(
-    ([, n]) => n > 0,
-  );
-  const frags = (Object.entries(inventory.fragments) as [RecipeId, number][]).filter(
     ([, n]) => n > 0,
   );
 
@@ -26,35 +24,31 @@ export function Inventory() {
       <div className="panel-head">
         <div>
           <p className="eyebrow">库存柜</p>
-          <h2>素材与成品</h2>
-          <p className="lede">
-            药剂可在战前或战斗中使用；配方碎片请去「配方图鉴」拼合。
-          </p>
+          <h2>素材、成品与腰包</h2>
+          <p className="lede">战斗用药装进腰包（最多 6 格）。剧情道具留在库存即可。</p>
         </div>
-        <div className="btn-cluster">
-          <button type="button" className="btn btn--ghost" onClick={() => setScreen('codex')}>
-            配方图鉴
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={() => setScreen('hub')}>
-            返回大厅
-          </button>
-        </div>
+        <button type="button" className="btn btn--ghost" onClick={() => setScreen('hub')}>
+          返回大厅
+        </button>
       </div>
-      {frags.length > 0 && (
-        <>
-          <h3 className="section-label">配方碎片</h3>
-          <ul className="chip-row">
-            {frags.map(([id, n]) => {
-              const r = RECIPES.find((x) => x.id === id);
-              return (
-                <li key={id} className="chip">
-                  {r?.name ?? id} x{n}
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
+
+      <h3 className="section-label">腰包（战斗携带）</h3>
+      <ul className="waist-grid">
+        {waistBag.map((id, i) => (
+          <li key={i} className="waist-slot">
+            {id ? (
+              <>
+                <strong>{RECIPES.find((r) => r.id === id)?.name}</strong>
+                <button type="button" className="btn btn--tiny" onClick={() => unpackWaist(i)}>
+                  取回
+                </button>
+              </>
+            ) : (
+              <span className="empty">空格 {i + 1}</span>
+            )}
+          </li>
+        ))}
+      </ul>
 
       <div className="inv-columns">
         <div>
@@ -71,9 +65,6 @@ export function Inventory() {
                       x{n} · {RARITY_LABEL[m.rarity]} · {m.desc}
                     </span>
                   </div>
-                  <button type="button" className="btn btn--tiny" onClick={() => sellMaterial(id)}>
-                    卖 1
-                  </button>
                 </li>
               );
             })}
@@ -85,6 +76,8 @@ export function Inventory() {
           <ul className="inv-list">
             {products.map(([id, n]) => {
               const r = RECIPES.find((x) => x.id === id)!;
+              const combat =
+                Boolean(r.combatOnly) || Boolean(r.heal || r.atkBonus || r.defBonus);
               return (
                 <li key={id}>
                   <div>
@@ -94,14 +87,16 @@ export function Inventory() {
                     <span>{r.desc}</span>
                   </div>
                   <div className="btn-cluster">
-                    {(r.heal || r.atkBonus || r.defBonus) && (
-                      <button type="button" className="btn btn--tiny" onClick={() => useProduct(id)}>
-                        使用
+                    {combat && (
+                      <button type="button" className="btn btn--tiny" onClick={() => packWaist(id)}>
+                        装腰包
                       </button>
                     )}
-                    <button type="button" className="btn btn--tiny" onClick={() => sellProduct(id)}>
-                      卖出
-                    </button>
+                    {combat && (
+                      <button type="button" className="btn btn--tiny" onClick={() => applyProduct(id)}>
+                        店内用
+                      </button>
+                    )}
                   </div>
                 </li>
               );

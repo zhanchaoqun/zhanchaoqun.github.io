@@ -1,58 +1,50 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import {
-  ATK_BONUS,
   CHAPTERS,
-  DEF_BONUS,
+  COMMISSIONS,
   ENEMIES,
-  EQUIPMENT,
-  HP_BONUS,
+  INVESTIGATIONS,
   MATERIALS,
   RECIPES,
-  RELICS,
-  SELL_BONUS,
-  UPGRADES,
 } from '../data/content';
-import { generateFloorRooms, roomsForFloor } from './dungeonMap';
-import { equipmentStats, totalAtk, totalDef } from './equipment';
-import {
-  fragmentDropChance,
-  starterRecipes,
-  weightedPickFragment,
-} from './recipes';
+import { STORY_CHAPTERS } from '../data/story';
+import { generateRunRooms } from './dungeonMap';
+import { canUnlockExclusive, starterRecipes } from './recipes';
 import { chance, createRng, pick, randInt } from './rng';
+import { SAVE_KEY, saveStorage } from './saveStorage';
 import type {
   EnemyId,
-  EquipmentId,
   GameState,
   MaterialId,
   RecipeId,
-  RelicId,
   Screen,
-  UpgradeId,
-  WorkshopState,
+  WaistBag,
 } from './types';
 
-const SAVE_KEY = 'atelier-forge-save-v3';
+const WAIST_SIZE = 6;
 
 function freshPlayer() {
-  return { maxHp: 60, hp: 60, atk: 8, def: 2, gold: 36 };
+  return { maxHp: 72, hp: 72, atk: 9, def: 3 };
 }
 
-function freshWorkshop(): WorkshopState {
-  return { cauldron: 0, anvil: 0, ward: 0, hearth: 0 };
+function emptyWaist(): WaistBag {
+  return Array.from({ length: WAIST_SIZE }, () => null);
 }
 
 function starterKit() {
   return {
     materials: {
-      moon_dew: 4,
-      ember_root: 2,
-      silver_moss: 1,
-      glow_cap: 2,
+      moon_dew: 6,
+      ember_root: 3,
+      silver_moss: 3,
+      glow_cap: 3,
+      mist_thread: 1,
+      crystal_shard: 1,
     } as Partial<Record<MaterialId, number>>,
-    products: {} as Partial<Record<RecipeId, number>>,
-    fragments: {} as Partial<Record<RecipeId, number>>,
+    products: {
+      heal_salve: 1,
+    } as Partial<Record<RecipeId, number>>,
   };
 }
 
@@ -90,10 +82,23 @@ function mergeBags<T extends string>(
   return out;
 }
 
+function unlockRecipeList(list: RecipeId[], ids: RecipeId[]) {
+  const set = new Set(list);
+  for (const id of ids) set.add(id);
+  return [...set];
+}
+
+function hasCrafted(flags: Record<string, boolean | number | string>, id: RecipeId) {
+  return Boolean(flags[`crafted_${id}`]);
+}
+
+function dungeonClears(flags: Record<string, boolean | number | string>) {
+  return Number(flags.dungeon_clears ?? 0);
+}
+
 function rollLoot(
   rng: () => number,
   enemyId: EnemyId,
-  extra = 0,
 ): Partial<Record<MaterialId, number>> {
   const enemy = ENEMIES.find((e) => e.id === enemyId)!;
   const loot: Partial<Record<MaterialId, number>> = {};
@@ -101,66 +106,35 @@ function rollLoot(
     MaterialId,
     [number, number],
   ][]) {
-    const n = randInt(rng, range[0], range[1]) + extra;
+    const n = randInt(rng, range[0], range[1]);
     if (n > 0) loot[mat] = n;
   }
   return loot;
 }
 
-function pickEnemy(rng: () => number, floor: number, elite: boolean): EnemyId {
+function pickEnemy(
+  rng: () => number,
+  chapter: number,
+  elite: boolean,
+  bossId?: EnemyId,
+): EnemyId {
+  if (bossId) return bossId;
   if (elite) {
-    if (floor >= 6) return 'forge_guardian';
-    if (floor >= 4) return chance(rng, 0.5) ? 'veil_wraith' : 'moss_golem';
-    return chance(rng, 0.5) ? 'moss_golem' : 'ash_wolf';
+    const elites = ENEMIES.filter(
+      (e) => !e.boss && e.minChapter <= chapter && e.hp >= 34,
+    );
+    return pick(rng, elites.length ? elites : ENEMIES).id;
   }
-  const pool = ENEMIES.filter((e) => e.minFloor <= floor);
-  if (floor >= 6 && chance(rng, 0.35)) return 'forge_guardian';
+  const pool = ENEMIES.filter((e) => !e.boss && e.minChapter <= chapter);
   return pick(rng, pool).id;
 }
 
-function maxFloor(flags: Record<string, boolean | number>) {
-  return Number(flags.max_floor ?? 0);
+function effectiveAtk(state: GameState) {
+  return state.player.atk + (state.dungeon?.runAtkBonus ?? 0) + state.actWard;
 }
 
-function hasCrafted(flags: Record<string, boolean | number>, id: RecipeId) {
-  return Boolean(flags[`crafted_${id}`]);
-}
-
-function baseAtk(workshop: WorkshopState) {
-  return 8 + ATK_BONUS[workshop.anvil];
-}
-
-function baseDef(workshop: WorkshopState) {
-  return 2 + DEF_BONUS[workshop.ward];
-}
-
-function lootExtra(relics: RelicId[]) {
-  return relics.includes('loot_magnet') ? 1 : 0;
-}
-
-function unlockRecipeList(list: RecipeId[], ids: RecipeId[]) {
-  const set = new Set(list);
-  for (const id of ids) set.add(id);
-  return [...set];
-}
-
-function tryFragmentDrop(
-  state: GameState,
-  rng: () => number,
-  source: 'combat' | 'elite' | 'cache' | 'gather',
-  floor: number,
-): { fragments: Partial<Record<RecipeId, number>>; note: string | null } {
-  if (!chance(rng, fragmentDropChance(source, floor))) {
-    return { fragments: {}, note: null };
-  }
-  const id = weightedPickFragment(state, rng);
-  if (!id) return { fragments: {}, note: null };
-  const amount = source === 'elite' && chance(rng, 0.25) ? 2 : 1;
-  const recipe = RECIPES.find((r) => r.id === id)!;
-  return {
-    fragments: { [id]: amount },
-    note: `获得配方碎片「${recipe.name}」x${amount}`,
-  };
+function effectiveDef(state: GameState) {
+  return state.player.def + (state.dungeon?.runDefBonus ?? 0) + Math.floor(state.actWard / 2);
 }
 
 export function getChapterMissing(state: GameState): string[] {
@@ -169,28 +143,70 @@ export function getChapterMissing(state: GameState): string[] {
   if (state.completedChapters.includes(chapter.id)) return ['本章已完成'];
 
   const missing: string[] = [];
-  const floor = maxFloor(state.flags);
 
-  if (chapter.id === 1) {
-    if (!hasCrafted(state.flags, 'heal_salve')) missing.push('炼成「愈伤软膏」');
-    if (floor < 2) missing.push('抵达地牢第 2 层');
-  } else if (chapter.id === 2) {
-    if (!hasCrafted(state.flags, 'ember_draught')) missing.push('炼成「烬火饮」');
-    if (!hasCrafted(state.flags, 'ward_charm')) missing.push('炼成「护符铃」');
-    if (floor < 3) missing.push('抵达地牢第 3 层');
-  } else if (chapter.id === 3) {
-    if (!hasCrafted(state.flags, 'starlight_ink')) missing.push('炼成「星光墨」');
-    if (!hasCrafted(state.flags, 'moon_lantern')) missing.push('炼成「月灯」');
-    if (floor < 5) missing.push('抵达地牢第 5 层');
-  } else if (chapter.id === 4) {
-    if (!hasCrafted(state.flags, 'dream_key')) missing.push('炼成「梦丝钥」');
-    if (floor < 6) missing.push('抵达地牢第 6 层（挑战炉心守卫）');
+  if (chapter.requireExclusive) {
+    if (!state.exclusiveChoices[chapter.requireExclusive]) {
+      missing.push('完成互斥调查并作出选择');
+    }
   }
+
+  if (chapter.requireCraft?.length) {
+    const craftedAny = chapter.requireCraft.some((id) => hasCrafted(state.flags, id));
+    if (chapter.requireExclusive) {
+      if (!craftedAny) missing.push('炼成所选互斥配方');
+    } else {
+      for (const id of chapter.requireCraft) {
+        if (!hasCrafted(state.flags, id)) {
+          const name = RECIPES.find((r) => r.id === id)?.name ?? id;
+          missing.push(`炼成「${name}」`);
+        }
+      }
+    }
+  }
+
+  if (chapter.requireDungeonClear) {
+    const key = `chapter_${chapter.id}_dungeon`;
+    if (!state.flags[key]) missing.push('完成一次雾廊短途（抵达出口）');
+  }
+
+  if (chapter.requireBoss) {
+    if (!state.flags[`boss_${chapter.requireBoss}`]) {
+      const name = ENEMIES.find((e) => e.id === chapter.requireBoss)?.name;
+      missing.push(`击败「${name}」`);
+    }
+  }
+
   return missing;
 }
 
-function effectiveMaxHp(state: GameState) {
-  return state.player.maxHp + equipmentStats(state.equipment, state.equipped).maxHp;
+export function getCommissionMissing(
+  state: GameState,
+  commissionId: string,
+): string[] {
+  const c = COMMISSIONS.find((x) => x.id === commissionId);
+  if (!c) return ['未知委托'];
+  if (state.completedCommissions.includes(commissionId)) return ['已完成'];
+  const missing: string[] = [];
+  if (c.requireCraft && !hasCrafted(state.flags, c.requireCraft)) {
+    missing.push(`炼成「${RECIPES.find((r) => r.id === c.requireCraft)?.name}」`);
+  }
+  if (c.requireGather) {
+    const have = state.inventory.materials[c.requireGather.materialId] ?? 0;
+    if (have < c.requireGather.amount) {
+      missing.push(
+        `持有 ${MATERIALS[c.requireGather.materialId].name} ${c.requireGather.amount}（现有 ${have}）`,
+      );
+    }
+  }
+  if (c.requireDefeat && !state.flags[`defeated_${c.requireDefeat}`]) {
+    missing.push(`击败「${ENEMIES.find((e) => e.id === c.requireDefeat)?.name}」`);
+  }
+  if (c.requireDungeonClear) {
+    if (dungeonClears(state.flags) < 1 && !state.flags[`commission_run_${commissionId}`]) {
+      missing.push('完成一次雾廊短途');
+    }
+  }
+  return missing;
 }
 
 function initialState(): GameState {
@@ -199,23 +215,23 @@ function initialState(): GameState {
     chapter: 1,
     completedChapters: [],
     unlockedRecipes: starterRecipes(),
+    exclusiveChoices: {},
+    completedCommissions: [],
+    loreUnlocked: [],
+    investigationsDone: [],
+    waistBag: emptyWaist(),
     player: freshPlayer(),
     inventory: starterKit(),
-    workshop: freshWorkshop(),
-    equipment: [],
-    equipped: { weapon: null, armor: null, accessory: null },
     dungeon: null,
     runResult: null,
+    dialogue: null,
+    pendingInvestigate: null,
     flags: {},
     toast: null,
     seenHelp: false,
     combatFx: null,
+    actWard: 0,
   };
-}
-
-function afterExploreTick(state: GameState, playerHp: number) {
-  if (!state.dungeon?.relics.includes('second_wind')) return playerHp;
-  return Math.min(effectiveMaxHp(state), playerHp + 3);
 }
 
 let fxSeq = 1;
@@ -228,23 +244,24 @@ interface Actions {
   continueGame: () => void;
   markHelpSeen: () => void;
   craft: (recipeId: RecipeId) => void;
-  assembleRecipe: (recipeId: RecipeId) => void;
-  craftEquipment: (id: EquipmentId) => void;
-  equipItem: (id: EquipmentId) => void;
-  upgradeEquipment: (id: EquipmentId) => void;
+  packWaist: (recipeId: RecipeId) => void;
+  unpackWaist: (slot: number) => void;
   useProduct: (recipeId: RecipeId) => void;
-  sellProduct: (recipeId: RecipeId) => void;
-  sellMaterial: (materialId: MaterialId) => void;
-  upgradeWorkshop: (id: UpgradeId) => void;
   rest: () => void;
   claimChapter: () => void;
-  enterDungeon: () => void;
+  startInvestigation: (id: string) => void;
+  finishDialogue: () => void;
+  chooseInvestigation: (choiceId: string) => void;
+  acceptCommission: (id: string) => void;
+  claimCommission: (id: string) => void;
+  enterDungeon: (boss?: boolean) => void;
   exploreRoom: () => void;
   resolveEvent: (choice: 'accept' | 'leave') => void;
   combatAction: (action: 'attack' | 'guard' | 'item') => void;
   fleeCombat: () => void;
   abandonRun: () => void;
   collectRun: () => void;
+  playChapterIntro: () => void;
 }
 
 export const useGame = create<GameState & Actions>()(
@@ -257,15 +274,53 @@ export const useGame = create<GameState & Actions>()(
       clearCombatFx: () => set({ combatFx: null }),
       markHelpSeen: () => set({ seenHelp: true }),
 
-      newGame: () =>
+      newGame: () => {
+        const story = STORY_CHAPTERS.find((c) => c.id === 1);
         set({
           ...initialState(),
-          screen: 'hub',
-          toast: '炉火重新点燃。先炼愈伤软膏；额外配方可做任务或拼碎片获得。',
-        }),
+          screen: story ? 'dialogue' : 'hub',
+          dialogue: story
+            ? {
+                title: story.title,
+                lines: story.townScene,
+                returnScreen: 'hub',
+              }
+            : null,
+          toast: '炉火重新点燃。调查 → 炼药装腰包 → 短途雾廊。',
+        });
+      },
 
       continueGame: () =>
-        set({ screen: 'hub', dungeon: null, runResult: null, combatFx: null }),
+        set({
+          screen: 'hub',
+          dungeon: null,
+          runResult: null,
+          combatFx: null,
+          dialogue: null,
+        }),
+
+      playChapterIntro: () => {
+        const state = get();
+        const story = STORY_CHAPTERS.find((c) => c.id === state.chapter);
+        if (!story) {
+          set({ screen: 'story' });
+          return;
+        }
+        set({
+          screen: 'dialogue',
+          dialogue: {
+            title: story.title,
+            lines: story.townScene,
+            returnScreen: 'hub',
+          },
+        });
+      },
+
+      finishDialogue: () => {
+        const state = get();
+        const next = state.dialogue?.returnScreen ?? 'hub';
+        set({ dialogue: null, screen: next });
+      },
 
       craft: (recipeId) => {
         const state = get();
@@ -274,6 +329,13 @@ export const useGame = create<GameState & Actions>()(
         if (!state.unlockedRecipes.includes(recipeId)) {
           set({ toast: '尚未学会这条配方。' });
           return;
+        }
+        if (recipe.exclusivePair) {
+          const choice = state.exclusiveChoices[recipe.exclusivePair];
+          if (choice && choice !== recipe.exclusiveChoice) {
+            set({ toast: '你已选择另一条互斥配方。' });
+            return;
+          }
         }
         let mats = { ...state.inventory.materials };
         for (const [id, need] of Object.entries(recipe.inputs) as [
@@ -300,127 +362,43 @@ export const useGame = create<GameState & Actions>()(
         });
       },
 
-      assembleRecipe: (recipeId) => {
+      packWaist: (recipeId) => {
         const state = get();
         const recipe = RECIPES.find((r) => r.id === recipeId);
-        if (!recipe || recipe.unlock.type !== 'fragments') {
-          set({ toast: '这条配方不能用碎片拼合。' });
+        if (!recipe?.combatOnly && !recipe?.heal && !recipe?.atkBonus && !recipe?.defBonus) {
+          set({ toast: '剧情道具不必装入腰包。' });
           return;
         }
-        if (state.unlockedRecipes.includes(recipeId)) {
-          set({ toast: '已经学会了。' });
+        const slot = state.waistBag.findIndex((s) => s === null);
+        if (slot < 0) {
+          set({ toast: '腰包已满（6 格）。' });
           return;
         }
-        if (state.chapter < recipe.unlock.minChapter) {
-          set({ toast: `需推进到第 ${recipe.unlock.minChapter} 章后才能拼合。` });
+        const products = consumeStack(state.inventory.products, recipeId, 1);
+        if (!products) {
+          set({ toast: '库存没有这件成品。' });
           return;
         }
-        const need = recipe.unlock.pieces;
-        const have = state.inventory.fragments[recipeId] ?? 0;
-        if (have < need) {
-          set({ toast: `碎片不足：${have}/${need}` });
-          return;
-        }
-        const fragments = consumeStack(state.inventory.fragments, recipeId, need)!;
+        const waistBag = [...state.waistBag] as WaistBag;
+        waistBag[slot] = recipeId;
         set({
-          unlockedRecipes: unlockRecipeList(state.unlockedRecipes, [recipeId]),
-          inventory: { ...state.inventory, fragments },
-          toast: `拼合成功！学会了「${recipe.name}」。`,
+          inventory: { ...state.inventory, products },
+          waistBag,
+          toast: `已装入腰包：${recipe!.name}`,
         });
       },
 
-      craftEquipment: (id) => {
+      unpackWaist: (slot) => {
         const state = get();
-        const def = EQUIPMENT.find((e) => e.id === id);
-        if (!def) return;
-        if (def.unlockChapter > state.chapter) {
-          set({ toast: '装备图纸尚未开放。' });
-          return;
-        }
-        if (state.equipment.some((e) => e.id === id)) {
-          set({ toast: '已经拥有这件装备。' });
-          return;
-        }
-        let mats = { ...state.inventory.materials };
-        for (const [mid, need] of Object.entries(def.inputs) as [
-          MaterialId,
-          number,
-        ][]) {
-          const next = consumeStack(mats, mid, need);
-          if (!next) {
-            set({ toast: `缺少素材：${MATERIALS[mid].name}` });
-            return;
-          }
-          mats = next;
-        }
+        const id = state.waistBag[slot];
+        if (!id) return;
+        const waistBag = [...state.waistBag] as WaistBag;
+        waistBag[slot] = null;
+        const products = addStack(state.inventory.products, id, 1);
         set({
-          inventory: { ...state.inventory, materials: mats },
-          equipment: [...state.equipment, { id, level: 0 }],
-          toast: `打造成功：${def.name}`,
-        });
-      },
-
-      equipItem: (id) => {
-        const state = get();
-        const def = EQUIPMENT.find((e) => e.id === id);
-        const owned = state.equipment.find((e) => e.id === id);
-        if (!def || !owned) return;
-        const prev = equipmentStats(state.equipment, state.equipped);
-        const equipped = { ...state.equipped, [def.slot]: id };
-        const next = equipmentStats(state.equipment, equipped);
-        const hpDelta = next.maxHp - prev.maxHp;
-        const maxHpBody = state.player.maxHp;
-        const newEffMax = maxHpBody + next.maxHp;
-        set({
-          equipped,
-          player: {
-            ...state.player,
-            hp: Math.min(newEffMax, Math.max(1, state.player.hp + Math.max(0, hpDelta))),
-          },
-          toast: `已装备 ${def.name}`,
-        });
-      },
-
-      upgradeEquipment: (id) => {
-        const state = get();
-        const def = EQUIPMENT.find((e) => e.id === id);
-        const idx = state.equipment.findIndex((e) => e.id === id);
-        if (!def || idx < 0) return;
-        const item = state.equipment[idx];
-        if (item.level >= def.maxLevel) {
-          set({ toast: '已强化到上限。' });
-          return;
-        }
-        if (state.player.gold < def.upgradeGold) {
-          set({ toast: `需要 ${def.upgradeGold} 金。` });
-          return;
-        }
-        let mats = { ...state.inventory.materials };
-        for (const [mid, need] of Object.entries(def.upgradeCost) as [
-          MaterialId,
-          number,
-        ][]) {
-          const next = consumeStack(mats, mid, need);
-          if (!next) {
-            set({ toast: `缺少素材：${MATERIALS[mid].name}` });
-            return;
-          }
-          mats = next;
-        }
-        const equipment = [...state.equipment];
-        equipment[idx] = { id, level: item.level + 1 };
-        set({
-          equipment,
-          inventory: { ...state.inventory, materials: mats },
-          player: {
-            ...state.player,
-            gold: state.player.gold - def.upgradeGold,
-            hp: Math.min(
-              effectiveMaxHp({ ...state, equipment }) + def.upgradeHp,
-              state.player.hp + def.upgradeHp,
-            ),
-          },
-          toast: `${def.name} 强化至 +${item.level + 1}`,
+          waistBag,
+          inventory: { ...state.inventory, products },
+          toast: '已从腰包取回成品。',
         });
       },
 
@@ -429,7 +407,7 @@ export const useGame = create<GameState & Actions>()(
         const recipe = RECIPES.find((r) => r.id === recipeId);
         if (!recipe) return;
         if (!recipe.heal && !recipe.atkBonus && !recipe.defBonus) {
-          set({ toast: '这件成品是剧情道具，留着推进主线吧。' });
+          set({ toast: '这件成品是剧情道具。' });
           return;
         }
         const products = consumeStack(state.inventory.products, recipeId, 1);
@@ -439,9 +417,11 @@ export const useGame = create<GameState & Actions>()(
         }
         let { player } = state;
         let toast = `使用了「${recipe.name}」。`;
-        const maxHp = effectiveMaxHp(state);
         if (recipe.heal) {
-          player = { ...player, hp: Math.min(maxHp, player.hp + recipe.heal) };
+          player = {
+            ...player,
+            hp: Math.min(player.maxHp, player.hp + recipe.heal),
+          };
           toast += ` 恢复 ${recipe.heal} 生命。`;
         }
         if (recipe.atkBonus) {
@@ -462,96 +442,158 @@ export const useGame = create<GameState & Actions>()(
         });
       },
 
-      sellProduct: (recipeId) => {
-        const state = get();
-        const recipe = RECIPES.find((r) => r.id === recipeId);
-        if (!recipe) return;
-        const products = consumeStack(state.inventory.products, recipeId, 1);
-        if (!products) return;
-        const bonus = SELL_BONUS[state.workshop.cauldron] ?? 0;
-        const price = Math.floor(recipe.sellPrice * (1 + bonus));
-        set({
-          inventory: { ...state.inventory, products },
-          player: { ...state.player, gold: state.player.gold + price },
-          toast: `卖出「${recipe.name}」，获得 ${price} 金。`,
-        });
-      },
-
-      sellMaterial: (materialId) => {
-        const state = get();
-        const mat = MATERIALS[materialId];
-        const materials = consumeStack(state.inventory.materials, materialId, 1);
-        if (!materials || !mat) return;
-        set({
-          inventory: { ...state.inventory, materials },
-          player: { ...state.player, gold: state.player.gold + mat.sellPrice },
-          toast: `卖出 ${mat.name}，获得 ${mat.sellPrice} 金。`,
-        });
-      },
-
-      upgradeWorkshop: (id) => {
-        const state = get();
-        const def = UPGRADES.find((u) => u.id === id);
-        if (!def) return;
-        const level = state.workshop[id];
-        if (level >= def.levels.length) {
-          set({ toast: '已升到最高档。' });
-          return;
-        }
-        const next = def.levels[level];
-        if (state.player.gold < next.cost) {
-          set({ toast: `需要 ${next.cost} 金。` });
-          return;
-        }
-        const workshop = { ...state.workshop, [id]: level + 1 };
-        let player = { ...state.player, gold: state.player.gold - next.cost };
-        if (id === 'hearth') {
-          const gained = HP_BONUS[level + 1] - HP_BONUS[level];
-          player = {
-            ...player,
-            maxHp: player.maxHp + gained,
-            hp: Math.min(player.maxHp + gained, player.hp + gained),
-          };
-        } else if (id === 'anvil') {
-          player = {
-            ...player,
-            atk: player.atk + (ATK_BONUS[level + 1] - ATK_BONUS[level]),
-          };
-        } else if (id === 'ward') {
-          player = {
-            ...player,
-            def: player.def + (DEF_BONUS[level + 1] - DEF_BONUS[level]),
-          };
-        }
-        set({
-          workshop,
-          player,
-          toast: `升级完成：${def.name} → ${next.label}`,
-        });
-      },
-
       rest: () => {
-        const { player, workshop } = get();
         const state = get();
-        if (player.gold < 8) {
-          set({ toast: '休息需要 8 金。' });
-          return;
-        }
+        const baseAtk = 9;
+        const baseDef = 3;
         set({
           player: {
-            ...player,
-            gold: player.gold - 8,
-            hp: effectiveMaxHp(state),
-            atk: Math.max(
-              baseAtk(workshop),
-              player.atk - (player.atk > baseAtk(workshop) ? 1 : 0),
-            ),
-            def: Math.max(
-              baseDef(workshop),
-              player.def - (player.def > baseDef(workshop) ? 1 : 0),
-            ),
+            ...state.player,
+            hp: state.player.maxHp,
+            atk: Math.max(baseAtk, Math.min(state.player.atk, baseAtk + 2)),
+            def: Math.max(baseDef, Math.min(state.player.def, baseDef + 2)),
           },
           toast: '在炉边睡了一觉，伤势痊愈。',
+        });
+      },
+
+      startInvestigation: (id) => {
+        const inv = INVESTIGATIONS.find((x) => x.id === id);
+        if (!inv) return;
+        const state = get();
+        if (state.chapter < inv.chapterId) {
+          set({ toast: '调查尚未开放。' });
+          return;
+        }
+        if (state.investigationsDone.includes(id) && inv.choices?.length) {
+          set({ toast: '这项调查已经完成。' });
+          return;
+        }
+        set({
+          pendingInvestigate: id,
+          screen: 'dialogue',
+          dialogue: {
+            title: inv.title,
+            lines: inv.lines,
+            returnScreen: inv.choices?.length ? 'investigate' : 'hub',
+          },
+        });
+      },
+
+      chooseInvestigation: (choiceId) => {
+        const state = get();
+        const inv = INVESTIGATIONS.find((x) => x.id === state.pendingInvestigate);
+        if (!inv) return;
+        const choice = inv.choices?.find((c) => c.id === choiceId);
+        if (!choice) return;
+
+        let unlockedRecipes = state.unlockedRecipes;
+        let exclusiveChoices = { ...state.exclusiveChoices };
+        const flags = { ...state.flags };
+
+        if (choice.exclusivePair && choice.exclusiveChoice) {
+          if (!canUnlockExclusive(state, choice.exclusivePair, choice.exclusiveChoice)) {
+            set({ toast: '你已经选过另一边。' });
+            return;
+          }
+          exclusiveChoices[choice.exclusivePair] = choice.exclusiveChoice;
+        }
+        if (choice.unlockRecipe) {
+          unlockedRecipes = unlockRecipeList(unlockedRecipes, [choice.unlockRecipe]);
+        }
+        if (choice.setFlag) flags[choice.setFlag] = true;
+
+        const done = [...state.investigationsDone];
+        if (!done.includes(inv.id)) done.push(inv.id);
+
+        set({
+          unlockedRecipes,
+          exclusiveChoices,
+          flags,
+          investigationsDone: done,
+          pendingInvestigate: null,
+          screen: 'hub',
+          toast: choice.unlockRecipe
+            ? `学会了「${RECIPES.find((r) => r.id === choice.unlockRecipe)?.name}」`
+            : '调查完成。',
+        });
+      },
+
+      acceptCommission: (id) => {
+        const c = COMMISSIONS.find((x) => x.id === id);
+        if (!c) return;
+        const state = get();
+        if (state.chapter < c.minChapter) {
+          set({ toast: '委托尚未开放。' });
+          return;
+        }
+        if (state.completedCommissions.includes(id)) {
+          set({ toast: '已完成。' });
+          return;
+        }
+        let unlockedRecipes = state.unlockedRecipes;
+        if (c.rewardRecipe && c.unlockHint) {
+          unlockedRecipes = unlockRecipeList(unlockedRecipes, [c.rewardRecipe]);
+        }
+        set({
+          unlockedRecipes,
+          flags: { ...state.flags, [`commission_accepted_${id}`]: true },
+          toast: c.unlockHint ?? `接取委托：${c.title}`,
+        });
+      },
+
+      claimCommission: (id) => {
+        const state = get();
+        const c = COMMISSIONS.find((x) => x.id === id);
+        if (!c) return;
+        const missing = getCommissionMissing(state, id);
+        if (missing.length && missing[0] !== '已完成') {
+          set({ toast: missing[0] });
+          return;
+        }
+        if (state.completedCommissions.includes(id)) return;
+
+        let materials = { ...state.inventory.materials };
+        if (c.requireGather) {
+          const next = consumeStack(
+            materials,
+            c.requireGather.materialId,
+            c.requireGather.amount,
+          );
+          if (!next) {
+            set({ toast: '素材不足。' });
+            return;
+          }
+          materials = next;
+        }
+        if (c.requireCraft) {
+          const next = consumeStack(state.inventory.products, c.requireCraft, 1);
+          if (!next && !hasCrafted(state.flags, c.requireCraft)) {
+            set({ toast: '需要交出成品。' });
+            return;
+          }
+          if (next) {
+            set({ inventory: { ...state.inventory, products: next, materials } });
+            materials = get().inventory.materials;
+          }
+        }
+        if (c.rewardMaterials) {
+          for (const [mid, n] of Object.entries(c.rewardMaterials) as [
+            MaterialId,
+            number,
+          ][]) {
+            materials = addStack(materials, mid, n);
+          }
+        }
+        let unlockedRecipes = state.unlockedRecipes;
+        if (c.rewardRecipe) {
+          unlockedRecipes = unlockRecipeList(unlockedRecipes, [c.rewardRecipe]);
+        }
+        set({
+          completedCommissions: [...state.completedCommissions, id],
+          inventory: { ...get().inventory, materials },
+          unlockedRecipes,
+          toast: `完成委托「${c.title}」`,
         });
       },
 
@@ -572,76 +614,97 @@ export const useGame = create<GameState & Actions>()(
             materials = addStack(materials, id, n);
           }
         }
-        let fragments = { ...state.inventory.fragments };
-        if (chapter.rewardFragments) {
-          for (const [id, n] of Object.entries(chapter.rewardFragments) as [
-            RecipeId,
-            number,
-          ][]) {
-            fragments = addStack(fragments, id, n);
-          }
-        }
         const rewardRecipes = chapter.rewardRecipes ?? [];
         const unlockedRecipes = unlockRecipeList(
           state.unlockedRecipes,
           rewardRecipes,
         );
-        const done = chapter.id >= 4;
-        const nextChapter = done ? 4 : chapter.id + 1;
-        const bonusHp = done ? 0 : 8;
-        const recipeNames = rewardRecipes
-          .map((id) => RECIPES.find((r) => r.id === id)?.name)
-          .filter(Boolean)
-          .join('、');
+        const loreUnlocked = [
+          ...state.loreUnlocked,
+          ...(chapter.rewardLore ?? []),
+        ];
+        const done = chapter.id >= 9;
+        const nextChapter = done ? 9 : chapter.id + 1;
+        const actWard = chapter.furnaceWard ? state.actWard + 1 : state.actWard;
+        const story = STORY_CHAPTERS.find((c) => c.id === chapter.id);
+
         set({
           chapter: nextChapter,
           completedChapters: [...state.completedChapters, chapter.id],
           unlockedRecipes,
+          loreUnlocked: [...new Set(loreUnlocked)],
+          actWard,
           player: {
             ...state.player,
-            gold: state.player.gold + chapter.rewardGold,
-            maxHp: state.player.maxHp + bonusHp,
-            hp: Math.min(
-              state.player.maxHp + bonusHp,
-              state.player.hp + 20,
-            ),
+            maxHp: state.player.maxHp + (done ? 0 : 6),
+            hp: Math.min(state.player.maxHp + (done ? 0 : 6), state.player.hp + 18),
           },
-          inventory: { ...state.inventory, materials, fragments },
+          inventory: { ...state.inventory, materials },
           flags: { ...state.flags, [`chapter_${chapter.id}`]: true },
           toast: done
-            ? '雾境之门开启——主线暂告段落。'
-            : `完成「${chapter.title}」！${recipeNames ? `学会 ${recipeNames}。` : ''} 金币 +${chapter.rewardGold}`,
-          screen: 'story',
+            ? '雾境暂告段落——尾声钩子已写入手记。'
+            : `完成「${chapter.title}」`,
+          screen: story ? 'dialogue' : 'story',
+          dialogue: story
+            ? {
+                title: `${story.title} · 收束`,
+                lines: story.clearScene,
+                returnScreen: 'hub',
+              }
+            : null,
         });
       },
 
-      enterDungeon: () => {
-        if (get().player.hp <= 0) {
+      enterDungeon: (boss = false) => {
+        const state = get();
+        if (state.player.hp <= 0) {
           set({ toast: '先回去休息吧。' });
           return;
         }
+        const chapter = CHAPTERS.find((c) => c.id === state.chapter)!;
         const seed = (Date.now() ^ ((Math.random() * 1e9) | 0)) >>> 0;
-        const rooms = generateFloorRooms(seed, 1);
+        const preferSafer = state.exclusiveChoices.pair_reveal === 'b';
+        const preferInvestigate = state.exclusiveChoices.pair_reveal === 'a';
+        const rooms = generateRunRooms(seed, chapter.biome, {
+          preferSafer,
+          preferInvestigate,
+        });
+
+        if (boss && chapter.requireBoss) {
+          rooms[rooms.length - 2] = {
+            kind: 'elite',
+            revealed: false,
+            cleared: false,
+          };
+        }
+
+        const story = STORY_CHAPTERS.find((c) => c.id === state.chapter);
         set({
           screen: 'dungeon',
           combatFx: null,
           dungeon: {
             seed,
-            floor: 1,
-            maxFloorReached: 1,
+            biome: chapter.biome,
             roomIndex: 0,
-            roomsThisFloor: rooms.length,
             rooms,
             bag: {},
-            goldBag: 0,
-            relics: [],
             runAtkBonus: 0,
-            log: ['你推开雾廊的门。前方房间已在地图上亮起。'],
+            runDefBonus: preferSafer ? 1 : 0,
+            log: [
+              preferInvestigate
+                ? '显影墨的气味让隐物边缘发亮。'
+                : preferSafer
+                  ? '驱雾香推开一层雾，脚步更稳。'
+                  : '你推开雾廊的门。短途地图已展开。',
+              ...(story?.dungeonIntro[0]
+                ? [story.dungeonIntro[0].text]
+                : []),
+            ],
           },
           runResult: null,
           flags: {
-            ...get().flags,
-            max_floor: Math.max(maxFloor(get().flags), 1),
+            ...state.flags,
+            ...(boss ? { seeking_boss: chapter.requireBoss ?? '' } : {}),
           },
         });
       },
@@ -656,62 +719,54 @@ export const useGame = create<GameState & Actions>()(
         if (idx >= rooms.length) return;
 
         const room = rooms[idx];
-        if (room.cleared && room.kind === 'exit') {
-          const newFloor = dungeon.floor + 1;
-          const nextRooms = generateFloorRooms(dungeon.seed, newFloor);
-          set({
-            dungeon: {
-              ...dungeon,
-              floor: newFloor,
-              maxFloorReached: Math.max(dungeon.maxFloorReached, newFloor),
-              roomIndex: 0,
-              roomsThisFloor: nextRooms.length,
-              rooms: nextRooms,
-              log: [
-                ...dungeon.log.slice(-6),
-                `石阶向下——进入第 ${newFloor} 层。地图重新展开。`,
-              ],
-            },
-            flags: {
-              ...state.flags,
-              max_floor: Math.max(maxFloor(state.flags), newFloor),
-            },
-          });
-          return;
-        }
-
-        const rng = createRng(
-          dungeon.seed + dungeon.floor * 97 + idx * 13 + 7,
-        );
-        const kind = room.kind;
-        const extra = lootExtra(dungeon.relics);
+        const rng = createRng(dungeon.seed + idx * 13 + 7);
         rooms[idx] = { ...room, revealed: true };
-
         const revealNext = () => {
           if (idx + 1 < rooms.length) rooms[idx + 1].revealed = true;
         };
 
-        if (kind === 'exit') {
+        if (room.kind === 'exit') {
           rooms[idx].cleared = true;
-          revealNext();
+          const chapter = CHAPTERS.find((c) => c.id === state.chapter)!;
+          const flags = {
+            ...state.flags,
+            dungeon_clears: dungeonClears(state.flags) + 1,
+            [`chapter_${chapter.id}_dungeon`]: true,
+          };
           set({
-            dungeon: {
-              ...dungeon,
-              rooms,
-              roomIndex: idx,
-              log: [...dungeon.log.slice(-6), '本层出口就在眼前，可继续深入。'],
+            screen: 'result',
+            flags,
+            combatFx: null,
+            dungeon: null,
+            runResult: {
+              survived: true,
+              roomsCleared: rooms.filter((r) => r.cleared).length,
+              materials: dungeon.bag,
+              message: '你抵达出口，带着收获撤回工坊。',
             },
           });
           return;
         }
 
+        const kind = room.kind;
+
         if (kind === 'combat' || kind === 'elite') {
           const elite = kind === 'elite';
-          const enemyId = pickEnemy(rng, dungeon.floor, elite);
+          const seeking = state.flags.seeking_boss as EnemyId | undefined;
+          const useBoss =
+            elite &&
+            seeking &&
+            ENEMIES.find((e) => e.id === seeking)?.boss &&
+            idx >= rooms.length - 3;
+          const enemyId = pickEnemy(
+            rng,
+            state.chapter,
+            elite,
+            useBoss ? seeking : undefined,
+          );
           const enemy = ENEMIES.find((e) => e.id === enemyId)!;
-          const combatHp = elite
-            ? Math.floor((enemy.hp + dungeon.floor * 4) * 1.35) + randInt(rng, 0, 6)
-            : enemy.hp + Math.floor(dungeon.floor * 3) + randInt(rng, 0, 4);
+          const combatHp =
+            (elite ? Math.floor(enemy.hp * 1.25) : enemy.hp) + randInt(rng, 0, 4);
           rooms[idx] = { ...rooms[idx], cleared: true };
           revealNext();
           set({
@@ -721,12 +776,14 @@ export const useGame = create<GameState & Actions>()(
               roomIndex: idx + 1,
               rooms,
               pendingEnemy: enemyId,
-              elite,
+              elite: elite || Boolean(enemy.boss),
               log: [
                 ...dungeon.log.slice(-6),
-                elite
-                  ? `精英气息——${enemy.name}挡住去路！`
-                  : `遭遇了 ${enemy.name}！`,
+                enemy.boss
+                  ? `Boss——${enemy.name}挡住去路！`
+                  : elite
+                    ? `精英气息——${enemy.name}！`
+                    : `遭遇了 ${enemy.name}！`,
               ],
             },
             flags: { ...state.flags, combat_hp: combatHp },
@@ -735,132 +792,43 @@ export const useGame = create<GameState & Actions>()(
         }
 
         if (kind === 'gather') {
-          const mats = Object.keys(MATERIALS) as MaterialId[];
-          const byRarity = (maxR: number, minR = 1) =>
-            mats.filter((m) => {
-              const r = MATERIALS[m].rarity;
-              return r >= minR && r <= maxR;
-            });
-          const pool =
-            dungeon.floor >= 6
-              ? byRarity(4, 2)
-              : dungeon.floor >= 4
-                ? byRarity(3, 1)
-                : byRarity(2, 1);
-          const id = pick(rng, pool.length ? pool : mats);
-          const amount = randInt(rng, 1, dungeon.floor >= 5 ? 3 : 2) + extra;
-          const drop = tryFragmentDrop(state, rng, 'gather', dungeon.floor);
-          rooms[idx].cleared = true;
-          revealNext();
-          let bag = addStack(dungeon.bag, id, amount);
-          const logs = [
-            ...dungeon.log.slice(-6),
-            `采到了 ${MATERIALS[id].name} x${amount}。`,
-          ];
-          let runFrags: Partial<Record<RecipeId, number>> = {};
-          if (drop.note) {
-            // stash fragments in bag via flags? keep on dungeon as part of bag materials only —
-            // store run fragments in dungeon by piggybacking inventory on collect.
-            // Use a side channel: merge into a temporary field via goldBag unused —
-            // Better: add fragmentsFound on dungeon. For minimal change, put in player inventory immediately (safe on death? User might want half - keep in runResult).
-            // Add to dungeon via extending bag isn't typed. Use flags run_frag_* during run.
-          }
-          // Keep fragments in a transient map on dungeon by encoding in log only is bad.
-          // I'll add fragments to inventory immediately but on death we don't remove them - slight generosity balanced by low drop rate.
-          // Actually put fragments into inventory.fragments immediately for simplicity and less code.
-          let fragments = { ...state.inventory.fragments };
-          if (drop.note) {
-            for (const [fid, n] of Object.entries(drop.fragments) as [
-              RecipeId,
-              number,
-            ][]) {
-              fragments = addStack(fragments, fid, n);
-            }
-            logs.push(drop.note);
-          }
-          set({
-            player: {
-              ...state.player,
-              hp: afterExploreTick(state, state.player.hp),
-            },
-            inventory: { ...state.inventory, fragments },
-            dungeon: {
-              ...dungeon,
-              roomIndex: idx + 1,
-              rooms,
-              bag,
-              log: logs,
-            },
+          const mats = (Object.keys(MATERIALS) as MaterialId[]).filter((m) => {
+            const r = MATERIALS[m].rarity;
+            return r <= (state.chapter >= 4 ? 3 : 2);
           });
-          void runFrags;
-          return;
-        }
-
-        if (kind === 'gold') {
-          const gold = randInt(rng, 5, 8 + dungeon.floor * 3);
+          const id = pick(rng, mats);
+          const amount =
+            randInt(rng, 1, 2) +
+            (state.exclusiveChoices.pair_reveal === 'a' ? 1 : 0);
           rooms[idx].cleared = true;
           revealNext();
           set({
-            player: {
-              ...state.player,
-              hp: afterExploreTick(state, state.player.hp),
-            },
             dungeon: {
               ...dungeon,
               roomIndex: idx + 1,
               rooms,
-              goldBag: dungeon.goldBag + gold,
-              log: [...dungeon.log.slice(-6), `捡到了 ${gold} 金。`],
+              bag: addStack(dungeon.bag, id, amount),
+              log: [
+                ...dungeon.log.slice(-6),
+                `采到了 ${MATERIALS[id].name} x${amount}。`,
+              ],
             },
           });
           return;
         }
 
-        // Event rooms
         rooms[idx].cleared = true;
         revealNext();
-        if (kind === 'merchant') {
-          const mats = (Object.keys(MATERIALS) as MaterialId[]).filter(
-            (m) =>
-              MATERIALS[m].rarity <=
-              Math.min(4, 1 + Math.floor(dungeon.floor / 2)),
+
+        if (kind === 'trade') {
+          const offerPool = (Object.keys(MATERIALS) as MaterialId[]).filter(
+            (m) => MATERIALS[m].rarity <= 2,
           );
-          const offerId = pick(rng, mats);
-          const amount = 1 + extra;
-          const price = MATERIALS[offerId].sellPrice * 2 + dungeon.floor * 2;
-          set({
-            screen: 'event',
-            dungeon: {
-              ...dungeon,
-              roomIndex: idx + 1,
-              rooms,
-              pendingEvent: { type: 'merchant', offerId, price, amount },
-              log: [...dungeon.log.slice(-6), '雾中商人向你亮出货色。'],
-            },
-          });
-          return;
-        }
-        if (kind === 'relic') {
-          const available = RELICS.filter((r) => !dungeon.relics.includes(r.id));
-          if (available.length) {
-            const relic = pick(rng, available);
-            set({
-              screen: 'event',
-              dungeon: {
-                ...dungeon,
-                roomIndex: idx + 1,
-                rooms,
-                pendingEvent: { type: 'relic', relicId: relic.id },
-                log: [
-                  ...dungeon.log.slice(-6),
-                  `发现奇物「${relic.name}」。`,
-                ],
-              },
-            });
-            return;
-          }
-        }
-        if (kind === 'shrine') {
+          const costPool = (Object.keys(MATERIALS) as MaterialId[]).filter(
+            (m) => MATERIALS[m].rarity === 1,
+          );
+          const offerId = pick(rng, offerPool);
+          const costId = pick(rng, costPool);
           set({
             screen: 'event',
             dungeon: {
@@ -868,15 +836,32 @@ export const useGame = create<GameState & Actions>()(
               roomIndex: idx + 1,
               rooms,
               pendingEvent: {
-                type: 'shrine',
-                heal: randInt(rng, 10, 18),
-                blessAtk: 1,
+                type: 'trade',
+                offerId,
+                amount: 1,
+                costId,
+                costAmount: 2,
               },
+              log: [...dungeon.log.slice(-6), '雾里闪出苔婆的笑容。'],
+            },
+          });
+          return;
+        }
+
+        if (kind === 'shrine') {
+          set({
+            screen: 'event',
+            dungeon: {
+              ...dungeon,
+              roomIndex: idx + 1,
+              rooms,
+              pendingEvent: { type: 'shrine', heal: randInt(rng, 10, 18) },
               log: [...dungeon.log.slice(-6), '静谧祭坛发出微光。'],
             },
           });
           return;
         }
+
         if (kind === 'trap') {
           set({
             screen: 'event',
@@ -890,22 +875,39 @@ export const useGame = create<GameState & Actions>()(
           });
           return;
         }
-        // cache
-        {
-          const mats = Object.keys(MATERIALS) as MaterialId[];
-          const materialId = pick(
-            rng,
-            mats.filter((m) => MATERIALS[m].rarity <= 3),
-          );
-          const amount = randInt(rng, 1, 2) + extra;
-          const gold = randInt(rng, 8, 14 + dungeon.floor * 2);
+
+        if (kind === 'investigate') {
+          const hint =
+            state.exclusiveChoices.pair_reveal === 'a'
+              ? '显影墨照出壁缝里的雾丝。'
+              : '你摸到潮湿的石纹，记下一条线索。';
           set({
             screen: 'event',
             dungeon: {
               ...dungeon,
               roomIndex: idx + 1,
               rooms,
-              pendingEvent: { type: 'cache', materialId, amount, gold },
+              pendingEvent: { type: 'investigate', hint },
+              log: [...dungeon.log.slice(-6), '这里适合停步调查。'],
+            },
+          });
+          return;
+        }
+
+        // cache
+        {
+          const mats = (Object.keys(MATERIALS) as MaterialId[]).filter(
+            (m) => MATERIALS[m].rarity <= 3,
+          );
+          const materialId = pick(rng, mats);
+          const amount = randInt(rng, 1, 2);
+          set({
+            screen: 'event',
+            dungeon: {
+              ...dungeon,
+              roomIndex: idx + 1,
+              rooms,
+              pendingEvent: { type: 'cache', materialId, amount },
               log: [...dungeon.log.slice(-6), '你撬开一只落灰的木匣。'],
             },
           });
@@ -919,91 +921,67 @@ export const useGame = create<GameState & Actions>()(
         const event = dungeon.pendingEvent;
         let player = { ...state.player };
         let bag = { ...dungeon.bag };
-        let goldBag = dungeon.goldBag;
-        let relics = [...dungeon.relics];
-        let runAtkBonus = dungeon.runAtkBonus;
-        let fragments = { ...state.inventory.fragments };
+        let materials = { ...state.inventory.materials };
         const logs = [...dungeon.log.slice(-6)];
-        const rng = createRng(dungeon.seed + dungeon.roomIndex * 19 + 3);
 
-        if (event.type === 'merchant') {
+        if (event.type === 'trade') {
           if (choice === 'accept') {
-            if (player.gold + goldBag < event.price) {
-              set({ toast: '金币不够。' });
+            const fromBag = bag[event.costId] ?? 0;
+            const fromInv = materials[event.costId] ?? 0;
+            if (fromBag + fromInv < event.costAmount) {
+              set({ toast: `缺少 ${MATERIALS[event.costId].name}。` });
               return;
             }
-            let price = event.price;
-            if (goldBag >= price) goldBag -= price;
-            else {
-              price -= goldBag;
-              goldBag = 0;
-              player.gold -= price;
+            let need = event.costAmount;
+            if (fromBag > 0) {
+              const take = Math.min(fromBag, need);
+              bag = consumeStack(bag, event.costId, take) ?? bag;
+              need -= take;
+            }
+            if (need > 0) {
+              materials = consumeStack(materials, event.costId, need)!;
             }
             bag = addStack(bag, event.offerId, event.amount);
             logs.push(
-              `买下 ${MATERIALS[event.offerId].name} x${event.amount}。`,
+              `用 ${MATERIALS[event.costId].name} 换得 ${MATERIALS[event.offerId].name}。`,
             );
-          } else logs.push('你摆摆手，商人隐入雾中。');
-        } else if (event.type === 'relic') {
-          if (choice === 'accept') {
-            relics.push(event.relicId);
-            logs.push(
-              `获得本趟遗物：${RELICS.find((r) => r.id === event.relicId)!.name}。`,
-            );
-          } else logs.push('你留下了奇物，继续前行。');
+          } else logs.push('你摆摆手，苔婆隐入雾中。');
         } else if (event.type === 'shrine') {
           if (choice === 'accept') {
-            player.hp = Math.min(effectiveMaxHp(state), player.hp + event.heal);
-            runAtkBonus += event.blessAtk;
-            logs.push(
-              `祭坛回应：恢复 ${event.heal} 生命，本趟攻击 +${event.blessAtk}。`,
-            );
+            player.hp = Math.min(player.maxHp, player.hp + event.heal);
+            logs.push(`祭坛回应：恢复 ${event.heal} 生命。`);
           } else logs.push('你悄然离开祭坛。');
         } else if (event.type === 'trap') {
           player.hp = Math.max(1, player.hp - event.damage);
           logs.push(`机关刮伤，损失 ${event.damage} 生命。`);
         } else if (event.type === 'cache') {
           bag = addStack(bag, event.materialId, event.amount);
-          goldBag += event.gold;
           logs.push(
-            `木匣：${MATERIALS[event.materialId].name} x${event.amount} 与 ${event.gold} 金。`,
+            `木匣：${MATERIALS[event.materialId].name} x${event.amount}。`,
           );
-          const drop = tryFragmentDrop(state, rng, 'cache', dungeon.floor);
-          if (drop.note) {
-            for (const [fid, n] of Object.entries(drop.fragments) as [
-              RecipeId,
-              number,
-            ][]) {
-              fragments = addStack(fragments, fid, n);
-            }
-            logs.push(drop.note);
-          }
+        } else if (event.type === 'investigate') {
+          if (choice === 'accept') {
+            bag = addStack(bag, 'mist_thread', 1);
+            logs.push(`${event.hint} 获得雾丝 x1。`);
+          } else logs.push('你选择继续前进。');
         }
-
-        player.hp = afterExploreTick(
-          { ...state, dungeon: { ...dungeon, relics, runAtkBonus } },
-          player.hp,
-        );
 
         if (player.hp <= 0) {
           set({
             screen: 'result',
             player: { ...player, hp: 0 },
-            inventory: { ...state.inventory, fragments },
+            inventory: { ...state.inventory, materials },
             dungeon: null,
             runResult: {
               survived: false,
-              floors: dungeon.maxFloorReached,
-              gold: Math.floor(goldBag / 2),
+              roomsCleared: dungeon.rooms.filter((r) => r.cleared).length,
               materials: Object.fromEntries(
                 Object.entries(bag).map(([k, v]) => [
                   k,
                   Math.floor((v ?? 0) / 2),
                 ]),
               ),
-              fragments: {},
               message: '奇遇变成了灾难。你勉强爬回工坊。',
-              relics,
             },
           });
           return;
@@ -1012,13 +990,10 @@ export const useGame = create<GameState & Actions>()(
         set({
           screen: 'dungeon',
           player,
-          inventory: { ...state.inventory, fragments },
+          inventory: { ...state.inventory, materials },
           dungeon: {
             ...dungeon,
             bag,
-            goldBag,
-            relics,
-            runAtkBonus,
             pendingEvent: undefined,
             log: logs,
           },
@@ -1032,7 +1007,6 @@ export const useGame = create<GameState & Actions>()(
         const enemyDef = ENEMIES.find((e) => e.id === dungeon.pendingEnemy)!;
         const rng = createRng(
           dungeon.seed +
-            dungeon.floor * 31 +
             dungeon.roomIndex * 17 +
             state.player.hp * 3 +
             Number(state.flags.combat_hp ?? 0),
@@ -1042,42 +1016,31 @@ export const useGame = create<GameState & Actions>()(
         let player = { ...state.player };
         const logs = [...dungeon.log.slice(-5)];
         let guarding = false;
-        let inventory = state.inventory;
-        const atk = totalAtk(state);
-        const def = totalDef(state);
-        const eliteMul = dungeon.elite ? 1.25 : 1;
-        const maxHp = effectiveMaxHp(state);
+        let waistBag = [...state.waistBag] as WaistBag;
+        const atk = effectiveAtk(state);
+        const def = effectiveDef(state);
+        const eliteMul = dungeon.elite ? 1.2 : 1;
         let fx = state.combatFx;
 
         if (action === 'item') {
-          if ((inventory.products.phoenix_elixir ?? 0) > 0) {
-            inventory = {
-              ...inventory,
-              products: consumeStack(inventory.products, 'phoenix_elixir', 1)!,
-            };
-            player.hp = Math.min(maxHp, player.hp + 40);
-            logs.push('你灌下凤烬灵药！');
-            fx = { id: fxSeq++, side: 'player', kind: 'heal', text: '+40' };
-          } else if ((inventory.products.heal_salve ?? 0) > 0) {
-            inventory = {
-              ...inventory,
-              products: consumeStack(inventory.products, 'heal_salve', 1)!,
-            };
-            player.hp = Math.min(maxHp, player.hp + 18);
-            logs.push('你涂上愈伤软膏。');
-            fx = { id: fxSeq++, side: 'player', kind: 'heal', text: '+18' };
-          } else if ((inventory.products.clarity_tea ?? 0) > 0) {
-            inventory = {
-              ...inventory,
-              products: consumeStack(inventory.products, 'clarity_tea', 1)!,
-            };
-            player.hp = Math.min(maxHp, player.hp + 22);
-            logs.push('你喝下澄心茶。');
-            fx = { id: fxSeq++, side: 'player', kind: 'heal', text: '+22' };
-          } else {
-            set({ toast: '没有可用的回复药剂。' });
+          const slot = waistBag.findIndex((id) => {
+            if (!id) return false;
+            const r = RECIPES.find((x) => x.id === id);
+            return Boolean(r?.heal);
+          });
+          if (slot < 0) {
+            set({ toast: '腰包里没有回复药。' });
             return;
           }
+          const recipeId = waistBag[slot]!;
+          const recipe = RECIPES.find((r) => r.id === recipeId)!;
+          waistBag[slot] = null;
+          const heal = recipe.heal ?? 12;
+          player.hp = Math.min(player.maxHp, player.hp + heal);
+          if (recipe.atkBonus) player.atk += recipe.atkBonus;
+          if (recipe.defBonus) player.def += recipe.defBonus;
+          logs.push(`你使用腰包里的「${recipe.name}」。`);
+          fx = { id: fxSeq++, side: 'player', kind: 'heal', text: `+${heal}` };
         } else if (action === 'guard') {
           guarding = true;
           logs.push('你举起护臂。');
@@ -1102,42 +1065,19 @@ export const useGame = create<GameState & Actions>()(
         }
 
         if (enemyHp <= 0) {
-          const extra = lootExtra(dungeon.relics);
-          const loot = rollLoot(rng, enemyDef.id, extra);
-          let gold = randInt(rng, enemyDef.gold[0], enemyDef.gold[1]);
-          if (dungeon.elite) gold = Math.floor(gold * 1.8);
+          const loot = rollLoot(rng, enemyDef.id);
           const bag = mergeBags(dungeon.bag, loot);
           const lootText = Object.entries(loot)
             .map(([id, n]) => `${MATERIALS[id as MaterialId].name}x${n}`)
             .join('、');
-          const drop = tryFragmentDrop(
-            state,
-            rng,
-            dungeon.elite ? 'elite' : 'combat',
-            dungeon.floor,
-          );
-          let fragments = { ...inventory.fragments };
-          const winLogs = [
-            ...logs,
-            `${dungeon.elite ? '精英' : ''}${enemyDef.name}倒下。获得 ${gold} 金${lootText ? `，以及 ${lootText}` : ''}。`,
-          ];
-          if (drop.note) {
-            for (const [fid, n] of Object.entries(drop.fragments) as [
-              RecipeId,
-              number,
-            ][]) {
-              fragments = addStack(fragments, fid, n);
-            }
-            winLogs.push(drop.note);
-          }
           const flags = { ...state.flags };
           delete flags.combat_hp;
-          flags.max_floor = Math.max(maxFloor(flags), dungeon.floor);
-          player.hp = afterExploreTick(state, player.hp);
+          flags[`defeated_${enemyDef.id}`] = true;
+          if (enemyDef.boss) flags[`boss_${enemyDef.id}`] = true;
           set({
             screen: 'dungeon',
             player,
-            inventory: { ...inventory, fragments },
+            waistBag,
             flags,
             combatFx: fx,
             dungeon: {
@@ -1145,8 +1085,10 @@ export const useGame = create<GameState & Actions>()(
               pendingEnemy: undefined,
               elite: false,
               bag,
-              goldBag: dungeon.goldBag + gold,
-              log: winLogs,
+              log: [
+                ...logs,
+                `${enemyDef.name}倒下${lootText ? `，获得 ${lootText}` : ''}。`,
+              ],
             },
           });
           return;
@@ -1172,22 +1114,19 @@ export const useGame = create<GameState & Actions>()(
           }
           const flags = { ...state.flags };
           delete flags.combat_hp;
-          flags.max_floor = Math.max(maxFloor(flags), dungeon.maxFloorReached);
           set({
             screen: 'result',
             player: { ...player, hp: 0 },
-            inventory,
+            waistBag,
             flags,
             combatFx: null,
+            toast: null,
             dungeon: null,
             runResult: {
               survived: false,
-              floors: dungeon.maxFloorReached,
-              gold: Math.floor(dungeon.goldBag / 2),
+              roomsCleared: dungeon.rooms.filter((r) => r.cleared).length,
               materials: kept,
-              fragments: {},
-              message: '你在雾廊倒下。仍带回了半数素材；配方碎片已提前记入图鉴袋。',
-              relics: dungeon.relics,
+              message: '你在雾廊倒下，仍带回了半数素材。',
             },
           });
           return;
@@ -1195,7 +1134,7 @@ export const useGame = create<GameState & Actions>()(
 
         set({
           player,
-          inventory,
+          waistBag,
           combatFx: fx,
           flags: { ...state.flags, combat_hp: enemyHp },
           dungeon: { ...dungeon, log: logs },
@@ -1230,6 +1169,9 @@ export const useGame = create<GameState & Actions>()(
         } else {
           set({ toast: '逃跑失败！' });
           get().combatAction('guard');
+          if (get().screen === 'result') {
+            set({ toast: null });
+          }
         }
       },
 
@@ -1239,20 +1181,17 @@ export const useGame = create<GameState & Actions>()(
         if (!dungeon) return;
         const flags = { ...state.flags };
         delete flags.combat_hp;
-        flags.max_floor = Math.max(maxFloor(flags), dungeon.maxFloorReached);
         set({
           screen: 'result',
           flags,
           combatFx: null,
+          toast: null,
           dungeon: null,
           runResult: {
             survived: true,
-            floors: dungeon.maxFloorReached,
-            gold: dungeon.goldBag,
+            roomsCleared: dungeon.rooms.filter((r) => r.cleared).length,
             materials: dungeon.bag,
-            fragments: {},
-            message: '你带着收获撤回了工坊。',
-            relics: dungeon.relics,
+            message: '你中途撤回了工坊。',
           },
         });
       },
@@ -1267,18 +1206,13 @@ export const useGame = create<GameState & Actions>()(
           state.inventory.materials,
           state.runResult.materials,
         );
-        const fragments = mergeBags(
-          state.inventory.fragments,
-          state.runResult.fragments,
-        );
         set({
-          inventory: { ...state.inventory, materials, fragments },
+          inventory: { ...state.inventory, materials },
           player: {
             ...state.player,
-            gold: state.player.gold + state.runResult.gold,
             hp:
               state.player.hp <= 0
-                ? Math.max(12, Math.floor(effectiveMaxHp(state) * 0.4))
+                ? Math.max(12, Math.floor(state.player.maxHp * 0.4))
                 : state.player.hp,
           },
           runResult: null,
@@ -1289,17 +1223,21 @@ export const useGame = create<GameState & Actions>()(
     }),
     {
       name: SAVE_KEY,
+      storage: createJSONStorage(() => saveStorage),
       partialize: (s) => ({
         chapter: s.chapter,
         completedChapters: s.completedChapters,
         unlockedRecipes: s.unlockedRecipes,
+        exclusiveChoices: s.exclusiveChoices,
+        completedCommissions: s.completedCommissions,
+        loreUnlocked: s.loreUnlocked,
+        investigationsDone: s.investigationsDone,
+        waistBag: s.waistBag,
         player: s.player,
         inventory: s.inventory,
-        workshop: s.workshop,
-        equipment: s.equipment,
-        equipped: s.equipped,
         flags: s.flags,
         seenHelp: s.seenHelp,
+        actWard: s.actWard,
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<GameState>;
@@ -1310,17 +1248,21 @@ export const useGame = create<GameState & Actions>()(
           unlockedRecipes: p.unlockedRecipes?.length
             ? p.unlockedRecipes
             : starterRecipes(),
-          workshop: { ...freshWorkshop(), ...(p.workshop ?? {}) },
-          equipment: p.equipment ?? [],
-          equipped: p.equipped ?? { weapon: null, armor: null, accessory: null },
+          exclusiveChoices: p.exclusiveChoices ?? {},
+          completedCommissions: p.completedCommissions ?? [],
+          loreUnlocked: p.loreUnlocked ?? [],
+          investigationsDone: p.investigationsDone ?? [],
+          waistBag: p.waistBag?.length === WAIST_SIZE ? p.waistBag : emptyWaist(),
           inventory: {
             materials: inv?.materials ?? {},
             products: inv?.products ?? {},
-            fragments: inv?.fragments ?? {},
           },
+          actWard: p.actWard ?? 0,
           screen: 'title' as Screen,
           dungeon: null,
           runResult: null,
+          dialogue: null,
+          pendingInvestigate: null,
           toast: null,
           combatFx: null,
         };
@@ -1329,5 +1271,3 @@ export const useGame = create<GameState & Actions>()(
   ),
 );
 
-// silence unused in map helper import used via roomsForFloor in types sync
-void roomsForFloor;

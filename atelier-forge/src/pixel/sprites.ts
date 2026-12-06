@@ -97,6 +97,20 @@ export const ENEMY_GRIDS: Record<string, Grid> = {
   ],
 };
 
+const ENEMY_ALIASES: Record<string, string> = {
+  mist_bell: 'moss_golem',
+  nameless_one: 'veil_wraith',
+  master_shade: 'default',
+  glow_bat: 'spore_mite',
+  frost_sprite: 'mirror_imp',
+  mirror_imp: 'default',
+  moss_golem: 'ash_wolf',
+  veil_wraith: 'default',
+};
+
 export function gridForEnemy(id: string): Grid {
-  return ENEMY_GRIDS[id] ?? ENEMY_GRIDS.default;
+  if (ENEMY_GRIDS[id]) return ENEMY_GRIDS[id];
+  const alias = ENEMY_ALIASES[id];
+  if (alias && ENEMY_GRIDS[alias]) return ENEMY_GRIDS[alias];
+  return ENEMY_GRIDS.default;
 }

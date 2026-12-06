@@ -1,25 +1,25 @@
 # 雾境炼金铺（Atelier Forge）
 
-浏览器可玩的炼金工坊 + 地牢地图 + 装备养成 + 配方碎片拼合 MVP。
+本地优先的炼金工坊 + 短途雾廊 + 配方书成长。V1：9 章 / 3 幕，无装备无金币墙。
 
-## 核心循环
+**Mac 推荐：Godot 工程**（`godot/`）。浏览器 / Tauri 亦可。
 
-1. **炼金台**：用已学配方生产药剂 / 剧情道具  
-2. **配方图鉴**：主线章节奖励直接学配方；地牢掉碎片（2~4 片）拼合强度/便利配方  
-3. **雾廊地图**：每层预生成房间（战斗 / 精英 / 采集 / 奇遇 / 出口）  
-4. **装备工坊**：打造、穿戴、强化武器/防具/饰品  
-5. **工坊改造**：金币永久提升攻防生命与售价  
+## Mac · Godot（推荐）
 
-## 配方平衡（摘要）
+本机已装 Godot 4.3+ 时：
 
-| 来源 | 内容 |
-| --- | --- |
-| 起手 | 愈伤软膏、烬火饮、清障雾 |
-| 章节奖励 | 主线关键 + 过渡配方（避免卡关） |
-| 碎片拼合 | 疾步粉(2) / 凝神汤(3) / 爆鸣丸(3) / 守护油(3) / 夜纱汤(4) |
-| 掉率 | 普战约 14%+、精英约 32%+，随层数小幅上升并封顶 |
+```bash
+# 用 Godot 打开
+open -a Godot atelier-forge/godot/project.godot
+# 或
+godot4 --path atelier-forge/godot
+```
 
-## 本地运行
+导出 `.app`：Godot → Project → Export → macOS（见 `godot/export_presets.cfg`）。
+
+美术在 `godot/assets/`；可用本机 ComfyUI 按同名文件替换。
+
+## 浏览器开发
 
 ```bash
 cd atelier-forge
@@ -27,4 +27,23 @@ npm install
 npm run dev
 ```
 
-存档键：`atelier-forge-save-v3`（浏览器 localStorage）。
+存档键：`atelier-forge-save-v4`（localStorage；不迁移 v3）。标题页可导入/导出 JSON。
+
+## 可选 · Tauri 壳
+
+```bash
+npm run mac:dev
+npm run mac:build   # 需在 Mac 上
+```
+
+## 核心循环
+
+调查 / 委托 → 炼药 → 腰包 6 格 → 短途雾廊 5–8 房 → 回铺。成长只靠配方书。
+
+## 互斥三对
+
+| 对 | 选择 |
+| --- | --- |
+| ① 起炉 | 显影墨 ↔ 驱雾香 |
+| ② 镇影 | 归还回声 ↔ 封存回声 |
+| ③ 契约 | 定契约墨·还忆 ↔ 封缄 |

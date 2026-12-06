@@ -26,25 +26,22 @@ export function Help() {
       </div>
       <ol className="help-list">
         <li>
-          <strong>炼金与配方</strong>
+          <strong>循环</strong>
+          <span>调查 / 委托 → 炼药 → 装入腰包（6 格）→ 短途雾廊（5–8 房）→ 回铺解读。</span>
+        </li>
+        <li>
+          <strong>配方书</strong>
           <span>
-            起手 3 条配方。完成主线章节会直接学会关键配方；其余靠地牢掉「配方碎片」在图鉴里拼合（2~4
-            片，掉率克制，不强制肝）。
+            唯一成长轴。起手 3 条；其余靠章节、委托与互斥调查解锁。无装备、无金币墙。
           </span>
         </li>
         <li>
-          <strong>雾廊地图</strong>
-          <span>
-            每层预生成房间：战斗、精英、采集、商人、祭坛、遗物等。探索会点亮下一格。
-          </span>
+          <strong>互斥选择</strong>
+          <span>三对互斥配方只能各选一边，会改地图倾向、剧情与台词。</span>
         </li>
         <li>
-          <strong>装备养成</strong>
-          <span>打造武器/防具/饰品并强化，永久提升实战属性。</span>
-        </li>
-        <li>
-          <strong>工坊改造</strong>
-          <span>金币升级炉具，提高售价、基础攻防与生命。</span>
+          <strong>委托与苔婆</strong>
+          <span>12 个手写委托；雾廊里苔婆以物易物，不收金币。</span>
         </li>
       </ol>
     </section>
