@@ -123,16 +123,16 @@ func _add_wall_rect(r: Rect2) -> void:
 	add_child(body)
 
 func _update_combat_visibility() -> void:
-	var hide := Game.combat.get("active", false) or Game.screen == "combat" or Game.screen == "result"
+	var should_hide: bool = bool(Game.combat.get("active", false)) or Game.screen == "combat" or Game.screen == "result"
 	if _title:
-		_title.visible = not hide
+		_title.visible = not should_hide
 	if _hint:
-		_hint.visible = not hide and _hint.visible
+		_hint.visible = not should_hide and _hint.visible
 	if _hint_bg:
-		_hint_bg.visible = not hide and _hint_bg.visible
+		_hint_bg.visible = not should_hide and _hint_bg.visible
 	if player:
-		player.visible = not hide
-		player.locked = hide
+		player.visible = not should_hide
+		player.locked = should_hide
 
 func _process(_delta: float) -> void:
 	if player == null or Game.dungeon.is_empty():

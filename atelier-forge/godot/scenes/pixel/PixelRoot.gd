@@ -84,10 +84,10 @@ func _on_toast(t: String) -> void:
 		)
 
 func _refresh_status() -> void:
-	var hide := Game.screen in ["title", "dialogue", "combat", "result", "investigate"] or _menu_open
-	status.visible = not hide
-	status_chip.visible = not hide
-	if hide:
+	var should_hide: bool = Game.screen in ["title", "dialogue", "combat", "result", "investigate"] or _menu_open
+	status.visible = not should_hide
+	status_chip.visible = not should_hide
+	if should_hide:
 		return
 	if Game.screen == "dungeon" and not Game.dungeon.is_empty():
 		var rooms: Array = Game.dungeon.rooms
