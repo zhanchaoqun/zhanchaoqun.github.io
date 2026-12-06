@@ -8,11 +8,13 @@ const SCREENS := ["title", "dialogue", "hub", "workshop", "inventory", "dungeon"
 
 func _ready() -> void:
 	Game.load_game()
+	# 每次启动回到标题；有存档时显示「继续经营」
+	Game.screen = "title"
 	Game.screen_changed.connect(_on_screen)
 	Game.toast_changed.connect(_on_toast)
 	Game.state_changed.connect(_refresh_all)
 	_build_screens()
-	_on_screen(Game.screen)
+	_on_screen("title")
 	_on_toast(Game.toast)
 
 func _build_screens() -> void:

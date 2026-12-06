@@ -448,7 +448,7 @@ func combat_action(action: String) -> void:
 		player.hp = 0
 		var kept: Dictionary = {}
 		for mid in dungeon.bag.keys():
-			var keep: int = int(dungeon.bag[mid]) / 2
+			var keep: int = int(floor(float(dungeon.bag[mid]) / 2.0))
 			if keep > 0:
 				kept[mid] = keep
 		run_result = {
